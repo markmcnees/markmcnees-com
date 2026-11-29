@@ -41,6 +41,7 @@ th { color: var(--muted); font-weight: 500; position: sticky; top: 0; background
 tr.g { cursor: pointer; }
 tr.g:hover td { background: #1f1f1f; }
 .pill { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--text); white-space: nowrap; }
+.p-invited { border-color: #666; border-style: dashed; } .p-release_scheduled { border-color: #5ad1e6; } .p-canceled { border-color: #555; color: var(--muted); }
 .p-booked { border-color: var(--muted); } .p-recorded { border-color: var(--blue); } .p-live { border-color: var(--warning); }
 .p-promo_sent { border-color: var(--gold); } .p-shared { border-color: var(--good); } .p-follow_up, .p-invited_back { border-color: #b58cff; } .p-do_not_contact { border-color: var(--critical); }
 .muted { color: var(--muted); }
@@ -52,6 +53,17 @@ tr.g:hover td { background: #1f1f1f; }
 .ep a { color: var(--gold); }
 .hist { font-size: 13px; color: var(--muted); }
 #gate { max-width: 420px; margin: 60px auto; }
+.pipe { margin-bottom: 18px; }
+.pipe td input, .pipe td select { min-height: 34px; padding: 4px 8px; font-size: 14px; }
+.pipe td input[type=number] { width: 78px; }
+.pipe td input[type=date] { width: 150px; }
+.pipe .state { font-size: 12px; color: var(--muted); max-width: 260px; }
+.toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); margin: 0; cursor: pointer; }
+.toggle input { width: 20px; min-height: 20px; height: 20px; accent-color: var(--gold); }
+.sec { font-size: 13px; color: var(--gold); text-transform: none; margin: 16px 0 2px; border-top: 1px solid var(--line); padding-top: 10px; }
+pre.preview { white-space: pre-wrap; background: var(--s2); border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 14px/1.45 system-ui, sans-serif; max-height: 50vh; overflow: auto; }
+.warn { color: var(--warning); font-size: 13px; }
+.tabs { display: flex; gap: 8px; margin-bottom: 12px; } .tabs button.on { background: var(--gold); color: #111; font-weight: 600; }
 @media (max-width: 760px) { .filters { grid-template-columns: 1fr 1fr; } .grid2 { grid-template-columns: 1fr; } .hide-sm { display: none; } }
 </style>
 </head>
@@ -62,6 +74,7 @@ tr.g:hover td { background: #1f1f1f; }
     <div class="sub" id="asof">Enter the key to load</div>
   </div>
   <div class="row">
+    <button id="gmail" class="hidden">Connect Gmail for promo packs</button>
     <button id="add" class="hidden">Add guest</button>
     <button id="csv" class="hidden">Export CSV</button>
     <button id="lock" class="hidden">Lock</button>
@@ -77,6 +90,14 @@ tr.g:hover td { background: #1f1f1f; }
   </form>
 
   <div id="app" class="hidden">
+    <div class="tabs"><button id="t-pipe" class="on">Pipeline</button><button id="t-all">All guests</button></div>
+    <section id="pipe" class="pipe">
+      <div class="card scroll"><h2>Pipeline: scheduled, recorded, releasing</h2>
+        <p class="muted" style="margin:0 0 8px;font-size:14px">Pick an episode number and a release date for each recording. Next free number: <b id="nextep"></b>. Auto-send emails the promo pack from your Gmail once that episode is public on YouTube (8 a.m. to 8 p.m. Eastern), BCC to your FSU address.</p>
+        <table><thead><tr><th>Guest</th><th>Recording</th><th>Stage</th><th>Ep. #</th><th>Release</th><th>Promo pack</th></tr></thead><tbody id="prows"></tbody></table>
+      </div>
+    </section>
+    <section id="all" class="hidden">
     <div class="queues" id="queues"></div>
     <div class="filters">
       <input id="q" placeholder="Search name, company, episode, notes" aria-label="Search">
@@ -85,6 +106,7 @@ tr.g:hover td { background: #1f1f1f; }
       <span class="muted" id="count"></span>
     </div>
     <div class="card scroll"><table><thead><tr><th>Guest</th><th>Episodes</th><th class="hide-sm">Released</th><th>Status</th><th class="hide-sm">Email</th><th class="hide-sm">Next action</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
   </div>
 </main>
 
@@ -121,6 +143,26 @@ tr.g:hover td { background: #1f1f1f; }
       <div><label for="f-nextAction">Next action</label><input id="f-nextAction" placeholder="e.g. Invite back for spring follow-up"></div>
       <div><label for="f-nextActionDate">Next action date</label><input id="f-nextActionDate" type="date"></div>
     </div>
+    <div class="sec">Recording and release</div>
+    <div class="grid2">
+      <div><label for="f-recordingDate">Recording date</label><input id="f-recordingDate" type="date"></div>
+      <div><label for="f-recordingTime">Recording time</label><input id="f-recordingTime" placeholder="10:00 am"></div>
+      <div><label for="f-format">Format</label><select id="f-format"><option value="">Not set</option><option value="in_studio">In studio (3031b)</option><option value="remote">Remote</option></select></div>
+      <div><label for="f-descriptProject">Descript project</label><input id="f-descriptProject"></div>
+      <div><label for="f-plannedEpisode">Episode number</label><div class="row" style="flex-wrap:nowrap"><input id="f-plannedEpisode" type="number" min="1"><button type="button" class="small" id="f-suggest">Next</button></div></div>
+      <div><label for="f-releaseDate">Release date</label><input id="f-releaseDate" type="date"></div>
+    </div>
+    <div class="sec">Promo pack</div>
+    <label for="f-promoShorts">3 strongest Shorts (YouTube links, one per line)</label><textarea id="f-promoShorts" style="min-height:70px"></textarea>
+    <label for="f-promoNote">Personal line (optional, goes after the thank you)</label><input id="f-promoNote">
+    <div class="row" style="margin-top:10px"><button type="button" class="small" id="p-preview">Preview the email</button><span class="muted" id="p-auto"></span></div>
+    <div id="p-box" class="hidden" style="margin-top:8px">
+      <div class="muted" id="p-head" style="font-size:13px"></div>
+      <pre class="preview" id="p-text"></pre>
+      <div class="warn" id="p-block"></div>
+      <div class="row" style="margin-top:8px"><button type="button" class="small primary" id="p-on">Approve and turn on auto-send</button><button type="button" class="small" id="p-off">Turn off auto-send</button><button type="button" class="small" id="p-send">Send now</button></div>
+    </div>
+    <div class="sec">Notes</div>
     <label for="f-tags">Tags (comma separated)</label><input id="f-tags" placeholder="trustee, alum, founder, Seminole 100">
     <label for="f-about">About (from booking)</label><textarea id="f-about"></textarea>
     <label for="f-notes">Notes</label><textarea id="f-notes"></textarea>
@@ -132,15 +174,15 @@ tr.g:hover td { background: #1f1f1f; }
 <script>
 (() => {
   const API = 'https://tim-kpi.markmcnees-479.workers.dev';
-  const STATUS = [['booked','Booked'],['recorded','Recorded'],['live','Live'],['promo_sent','Promo pack sent'],['shared','Guest shared'],['follow_up','Follow-up candidate'],['invited_back','Invited back'],['do_not_contact','Do not contact']];
+  const STATUS = [['invited','Invited'],['booked','Scheduled to record'],['recorded','Recorded, needs edit'],['release_scheduled','Release scheduled'],['live','Live'],['promo_sent','Promo pack sent'],['shared','Guest shared'],['follow_up','Follow-up candidate'],['invited_back','Invited back'],['canceled','Canceled'],['do_not_contact','Do not contact']];
   const LABEL = Object.fromEntries(STATUS);
-  const FIELDS = ['name','status','company','role','email','email2','phone','website','linkedin','instagram','x','businessAddress','liveDate','promoSentDate','sharedDate','lastContact','nextAction','nextActionDate','tags','about','notes'];
+  const FIELDS = ['name','status','company','role','email','email2','phone','website','linkedin','instagram','x','businessAddress','liveDate','promoSentDate','sharedDate','lastContact','nextAction','nextActionDate','tags','about','notes','recordingDate','recordingTime','format','descriptProject','plannedEpisode','releaseDate','promoNote'];
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   const dayName = (d) => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: '2-digit', timeZone: 'UTC' }) : '';
   let key = ''; try { key = sessionStorage.getItem('tim-kpi-key') || ''; } catch (e) {}
-  let doc = { version: 0, guests: [] }; let current = null; let queue = '';
+  let doc = { version: 0, guests: [], meta: {} }; let current = null; let queue = '';
 
   async function call(path, body) {
     const res = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key, ...body }) });
@@ -153,7 +195,7 @@ tr.g:hover td { background: #1f1f1f; }
   function lock(msg) {
     key = ''; try { sessionStorage.removeItem('tim-kpi-key'); } catch (e) {}
     $('app').classList.add('hidden'); $('drawer').classList.add('hidden'); $('gate').classList.remove('hidden');
-    ['add','csv','lock'].forEach((id) => $(id).classList.add('hidden'));
+    ['add','csv','lock','gmail'].forEach((id) => $(id).classList.add('hidden'));
     $('gate-msg').textContent = msg || ''; $('asof').textContent = 'Enter the key to load';
   }
   async function load() {
@@ -162,6 +204,7 @@ tr.g:hover td { background: #1f1f1f; }
       doc = await call('/admin/bd/list', {});
       $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
       ['add','csv','lock'].forEach((id) => $(id).classList.remove('hidden'));
+      $('gmail').classList.toggle('hidden', !!(doc.meta && doc.meta.gmail));
       $('asof').textContent = `${doc.guests.length} people` + (doc.updatedAt ? ` · saved ${new Date(doc.updatedAt).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} ET` : '');
       render();
     } catch (e) { if (e.message !== 'forbidden') $('asof').textContent = 'Could not load. Try again in a minute.'; }
@@ -172,13 +215,65 @@ tr.g:hover td { background: #1f1f1f; }
   const QUEUES = [
     ['promo', 'Live, promo pack not sent', (g) => g.status === 'live' && !g.promoSentDate && daysSince(latest(g)) != null && daysSince(latest(g)) <= 120],
     ['share', 'Promo sent, no share yet', (g) => g.status === 'promo_sent'],
-    ['recorded', 'Recorded, not live yet', (g) => g.status === 'recorded'],
-    ['booked', 'Booked', (g) => g.status === 'booked'],
+    ['recorded', 'Recorded, needs edit', (g) => g.status === 'recorded'],
+    ['release', 'Release scheduled', (g) => g.status === 'release_scheduled'],
+    ['booked', 'Scheduled to record', (g) => g.status === 'booked'],
     ['follow', 'Follow-up candidates', (g) => g.status === 'follow_up'],
     ['due', 'Next action due', (g) => g.nextActionDate && g.nextActionDate <= today()],
     ['noemail', 'Missing email', (g) => !g.email && g.status !== 'do_not_contact'],
   ];
+  const PIPE = ['invited', 'booked', 'recorded', 'release_scheduled'];
+  const inPipe = (g) => PIPE.includes(g.status) || (g.status === 'live' && g.autoPromo && !g.promoSentDate);
+  const stale = (g) => g.status === 'booked' && !g.recordingDate;
+  const used = () => { const m = new Map(); for (const g of doc.guests) { for (const e of g.episodes || []) if (e.n) m.set(e.n, (m.get(e.n) || 0) + 1); if (g.plannedEpisode && !(g.episodes || []).some((e) => e.n === g.plannedEpisode)) m.set(g.plannedEpisode, (m.get(g.plannedEpisode) || 0) + 1); } return m; };
+  function nextFree() { let n = (doc.meta && doc.meta.nextEpisode) || 1; const u = used(); while (u.has(n)) n += 1; return n; }
+  function stageOf(g) {
+    if (g.status === 'booked' && g.recordingDate && g.recordingDate < today()) return 'Date passed: did it record?';
+    if (g.status === 'booked' && !g.recordingDate) return 'Booked, no date on file';
+    if (g.status === 'recorded' && !(g.plannedEpisode && g.releaseDate)) return 'Recorded: needs Ep. # and date';
+    return LABEL[g.status] || g.status;
+  }
+  function renderPipe() {
+    $('nextep').textContent = nextFree();
+    const list = doc.guests.filter((g) => inPipe(g) && !(g.status === 'booked' && !g.recordingDate));
+    const order = { release_scheduled: 0, recorded: 1, live: 0, booked: 2, invited: 3 };
+    list.sort((a, b) => (order[a.status] - order[b.status]) || (a.releaseDate || a.recordingDate || '9').localeCompare(b.releaseDate || b.recordingDate || '9'));
+    const u = used();
+    $('prows').innerHTML = list.map((g) => {
+      const dup = g.plannedEpisode && u.get(g.plannedEpisode) > 1;
+      const fmt = g.format === 'remote' ? 'remote' : g.format === 'in_studio' ? 'in studio' : '';
+      const canNum = g.status !== 'invited';
+      return `<tr data-id="${esc(g.id)}"><td><a href="#" class="open" style="color:var(--text)"><b>${esc(g.name)}</b></a><div class="muted">${esc([g.role, g.company].filter(Boolean).join(', '))}</div></td>
+      <td>${g.recordingDate ? dayName(g.recordingDate) : '<span class="muted">no date</span>'}${g.recordingTime ? ` ${esc(g.recordingTime)}` : ''}<div class="muted">${fmt}</div></td>
+      <td><span class="pill p-${esc(g.status)}">${esc(stageOf(g))}</span>${g.status === 'booked' && g.recordingDate && g.recordingDate < today() ? `<div style="margin-top:4px"><button class="small" data-act="recorded">Mark recorded</button></div>` : ''}</td>
+      <td>${canNum ? `<input type="number" min="1" data-f="plannedEpisode" value="${esc(g.plannedEpisode || '')}" placeholder="${nextFree()}" aria-label="Episode number">${dup ? '<div class="warn">number in use</div>' : ''}` : ''}</td>
+      <td>${canNum ? `<input type="date" data-f="releaseDate" value="${esc(g.releaseDate || '')}" aria-label="Release date">` : ''}</td>
+      <td><label class="toggle"><input type="checkbox" data-f="autoPromo" ${g.autoPromo ? 'checked' : ''} ${g.email ? '' : 'disabled'}> Auto-send</label>${g.email ? '' : '<div class="warn">no email</div>'}<div class="state">${esc(g.promoState || '')}</div></td></tr>`;
+    }).join('') || '<tr><td colspan="6" class="muted">Nothing in the pipeline.</td></tr>';
+    const staleList = doc.guests.filter(stale);
+    if (staleList.length) $('prows').insertAdjacentHTML('beforeend', `<tr><td colspan="6" class="muted" style="font-size:13px">${staleList.length} older Calendly bookings have no recording date on file; they are under All guests, "Scheduled to record". Set each to Recorded, Live or Canceled.</td></tr>`);
+    $('prows').querySelectorAll('tr[data-id]').forEach((tr) => {
+      const g = doc.guests.find((x) => x.id === tr.dataset.id);
+      tr.querySelector('.open').addEventListener('click', (ev) => { ev.preventDefault(); open(g); });
+      const b = tr.querySelector('[data-act=recorded]'); if (b) b.addEventListener('click', () => quick(g, { status: 'recorded' }));
+      tr.querySelectorAll('input[data-f]').forEach((el) => el.addEventListener('change', () => {
+        const f = el.dataset.f;
+        if (f === 'autoPromo') { if (el.checked) { el.checked = false; open(g); preview(); } else quick(g, { autoPromo: false }); return; }
+        quick(g, { [f]: f === 'plannedEpisode' ? (el.value ? Number(el.value) : '') : el.value });
+      }));
+    });
+  }
+  async function quick(g, patch) {
+    try {
+      const r = await call('/admin/bd/save', { version: doc.version, guest: { ...g, ...patch } });
+      doc.version = r.version;
+      const i = doc.guests.findIndex((x) => x.id === r.guest.id); doc.guests[i] = r.guest;
+      render();
+      if (r.warnings && r.warnings.length) alert(r.warnings.join('\n'));
+    } catch (e) { if (e.message === 'stale') { await load(); } else if (e.message !== 'forbidden') alert(`Not saved: ${e.message}`); }
+  }
   function render() {
+    renderPipe();
     $('queues').innerHTML = `<button class="queue ${queue === '' ? 'on' : ''}" data-q=""><div class="n">${doc.guests.length}</div><div class="l">Everyone</div></button>` +
       QUEUES.map(([id, label, fn]) => `<button class="queue ${queue === id ? 'on' : ''}" data-q="${id}"><div class="n">${doc.guests.filter(fn).length}</div><div class="l">${label}</div></button>`).join('');
     $('queues').querySelectorAll('.queue').forEach((b) => b.addEventListener('click', () => { queue = b.dataset.q; render(); }));
@@ -197,16 +292,34 @@ tr.g:hover td { background: #1f1f1f; }
   }
 
   function open(g) {
-    current = g || { id: '', episodes: [], status: 'booked' };
+    current = g || { id: '', episodes: [], status: 'booked', promoShorts: [] };
     $('d-title').textContent = current.name || 'New guest';
     $('d-eps').innerHTML = (current.episodes || []).map((e) => `Ep. ${esc(e.n)}${e.released ? `, released ${dayName(e.released)}` : ''}${e.recorded ? `, recorded ${dayName(e.recorded)}` : ''}${e.youtube ? ` · <a href="${esc(e.youtube)}" target="_blank" rel="noopener">YouTube</a>` : ''}<div>${esc(e.title)}</div>`).join('<br>') || 'No episode yet';
     for (const f of FIELDS) { const el = $('f-' + f); if (el) el.value = current[f] || ''; }
+    $('f-promoShorts').value = (current.promoShorts || []).join('\n');
+    $('p-auto').textContent = current.autoPromo ? `Auto-send is ON. ${current.promoState || ''}` : (current.promoSentDate ? `Sent ${dayName(current.promoSentDate)}.` : 'Auto-send is off.');
+    $('p-box').classList.add('hidden');
     $('d-src').textContent = current.sources ? `Sources: ${current.sources}` : '';
     $('d-hist').innerHTML = (current.history || []).slice().reverse().map((h) => `${dayName(h.at)}: ${esc(h.what)}`).join('<br>');
     $('d-msg').textContent = '';
     $('drawer').classList.remove('hidden');
   }
-  function formGuest() { const g = { id: current.id, episodes: current.episodes }; for (const f of FIELDS) { const el = $('f-' + f); if (el) g[f] = el.value.trim(); } return g; }
+  function formGuest() { const g = { id: current.id, episodes: current.episodes, autoPromo: !!current.autoPromo }; for (const f of FIELDS) { const el = $('f-' + f); if (el) g[f] = el.value.trim(); } g.promoShorts = $('f-promoShorts').value; return g; }
+  async function preview() {
+    if (!current || !current.id) { $('d-msg').textContent = 'Save the guest first.'; return; }
+    $('p-box').classList.remove('hidden'); $('p-text').textContent = 'Building preview...'; $('p-block').textContent = '';
+    try {
+      const p = await call('/admin/bd/promo', { id: current.id });
+      $('p-head').textContent = `To: ${p.to || '(no email)'} · From your Gmail, BCC mmcnees@fsu.edu, replies to mmcnees@fsu.edu · Subject: ${p.subject}`;
+      $('p-text').textContent = p.text;
+      const waitOnly = p.blockers.filter((b) => !/not public|already sent/.test(b));
+      $('p-block').textContent = p.blockers.length ? `Before it can send: ${p.blockers.join('; ')}.` : 'Ready to send.';
+      $('p-on').disabled = !!current.autoPromo || waitOnly.some((b) => /no email|status is/.test(b));
+      $('p-off').disabled = !current.autoPromo;
+      $('p-send').disabled = p.blockers.length > 0;
+      $('p-box').scrollIntoView({ block: 'nearest' });
+    } catch (e) { if (e.message !== 'forbidden') $('p-text').textContent = `Preview failed: ${e.message}`; }
+  }
   async function save(patch, okMsg) {
     const g = { ...formGuest(), ...(patch || {}) };
     try {
@@ -214,7 +327,7 @@ tr.g:hover td { background: #1f1f1f; }
       doc.version = r.version;
       const i = doc.guests.findIndex((x) => x.id === r.guest.id);
       if (i >= 0) doc.guests[i] = r.guest; else doc.guests.unshift(r.guest);
-      open(r.guest); render(); $('d-msg').textContent = okMsg || 'Saved.';
+      open(r.guest); render(); $('d-msg').textContent = (okMsg || 'Saved.') + (r.warnings && r.warnings.length ? ` ${r.warnings.join(' ')}` : '');
     } catch (e) {
       if (e.message === 'stale') { $('d-msg').textContent = 'Someone saved a change in another tab. Reloading; make your edit again.'; await load(); }
       else if (e.message !== 'forbidden') $('d-msg').textContent = `Not saved: ${e.message}.`;
@@ -284,6 +397,21 @@ Mark`;
   $('a-follow').addEventListener('click', () => { const g = formGuest(); if (!g.email) { $('d-msg').textContent = 'Add an email first.'; return; } compose(g.email, 'Coming back on The InNOLEvation® Mindset?', followBody({ ...current, ...g })); save({ status: 'invited_back', lastContact: today(), nextAction: 'Waiting on reply to follow-up invite', nextActionDate: new Date(Date.now() + 7 * 864e5).toLocaleDateString('en-CA') }, 'Draft opened in Outlook and marked invited back. Send it from Outlook.'); });
   $('a-checkin').addEventListener('click', () => { const g = formGuest(); if (!g.email) { $('d-msg').textContent = 'Add an email first.'; return; } compose(g.email, 'Checking in', checkinBody({ ...current, ...g })); save({ lastContact: today() }, 'Draft opened in Outlook. Send it from Outlook.'); });
   $('d-form').addEventListener('submit', (e) => { e.preventDefault(); save(); });
+  $('f-suggest').addEventListener('click', () => { $('f-plannedEpisode').value = nextFree(); });
+  $('p-preview').addEventListener('click', async () => { if (current && current.id) await save(null, 'Saved.'); preview(); });
+  $('p-on').addEventListener('click', async () => { await save({ autoPromo: true }, 'Auto-send is on. The pack goes out once the episode is public on YouTube.'); preview(); });
+  $('p-off').addEventListener('click', async () => { await save({ autoPromo: false }, 'Auto-send is off.'); preview(); });
+  $('p-send').addEventListener('click', async () => {
+    if (!confirm(`Send the promo pack to ${current.email} now?`)) return;
+    try {
+      const r = await call('/admin/bd/promo', { id: current.id, send: true, version: doc.version });
+      doc.version = r.version; const i = doc.guests.findIndex((x) => x.id === r.guest.id); doc.guests[i] = r.guest;
+      open(r.guest); render(); $('d-msg').textContent = r.already ? 'Already sent earlier; marked sent.' : 'Promo pack sent from your Gmail.';
+    } catch (e) { if (e.message === 'stale') { $('d-msg').textContent = 'Reloading; try again.'; await load(); } else if (e.message !== 'forbidden') $('d-msg').textContent = `Not sent: ${e.message}`; }
+  });
+  $('gmail').addEventListener('click', async () => { try { const r = await call('/admin/connect', { provider: 'gmail' }); window.open(r.url, '_blank'); $('asof').textContent = 'Finish the Google sign-in in the new tab, then reload this page.'; } catch (e) {} });
+  $('t-pipe').addEventListener('click', () => { $('pipe').classList.remove('hidden'); $('all').classList.add('hidden'); $('t-pipe').classList.add('on'); $('t-all').classList.remove('on'); });
+  $('t-all').addEventListener('click', () => { $('all').classList.remove('hidden'); $('pipe').classList.add('hidden'); $('t-all').classList.add('on'); $('t-pipe').classList.remove('on'); });
   $('d-close').addEventListener('click', () => $('drawer').classList.add('hidden'));
   $('add').addEventListener('click', () => open(null));
   $('q').addEventListener('input', render); $('fstatus').addEventListener('change', render); $('femail').addEventListener('change', render);
