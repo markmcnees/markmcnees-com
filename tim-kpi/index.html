@@ -68,6 +68,13 @@ td.num, th.num { text-align: right; }
 .scroll { overflow-x: auto; }
 #gate { max-width: 420px; margin: 60px auto; }
 .hidden { display: none !important; }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.hbar { display: grid; grid-template-columns: minmax(90px, 38%) 1fr 64px; gap: 8px; align-items: center; font-size: 14px; margin: 6px 0; }
+.hbar .track { height: 12px; background: var(--surface-2); border-radius: 0 4px 4px 0; }
+.hbar .fillb { height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
+.hbar .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.card h3 { font-size: 15px; margin: 0 0 8px; color: var(--text-primary); font-weight: 600; }
+.lifetime { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
 @media (max-width: 640px) { .hero .big { font-size: 34px; } main { padding: 14px; } }
 @media print { header button, #manual, #connect { display: none; } }
 </style>
@@ -107,6 +114,12 @@ td.num, th.num { text-align: right; }
       <h2>Last 30 days by platform</h2>
       <p class="help">Compared with the 30 days before. Each tile shows the date its data runs through.</p>
       <div class="tiles" id="tiles"></div>
+    </section>
+
+    <section>
+      <h2>Followers and audience</h2>
+      <p class="help">Loads separately and refreshes every 6 hours. YouTube audience numbers cover the whole JMC channel; TIM is about 9 in 10 of its videos.</p>
+      <div id="audience"><div class="card help">Loading...</div></div>
     </section>
 
     <section>
@@ -185,6 +198,8 @@ td.num, th.num { text-align: right; }
         <p><b>Windows</b> end yesterday, Eastern time. "Last 30 days" is compared with the 30 days before it. YouTube data usually runs 2 to 3 days behind.</p>
         <p><b>Goal:</b> this year's total against double last year's total. "On pace" compares the total so far with the same share of the target.</p>
         <p><b>Instagram and Facebook</b> count from 11/26/26, when the accounts started.</p>
+        <p><b>All-time total</b> = YouTube lifetime views on TIM videos + Podbean lifetime downloads + Instagram and Facebook views since 11/26/26.</p>
+        <p><b>Followers and audience:</b> YouTube age, gender and country cover signed-in viewers of the whole JMC channel. Instagram age, gender and city appear once the account has 100 followers. Facebook no longer reports Page audience age or gender. A daily follower record began 11/29/26.</p>
       </div>
     </section>
   </div>
@@ -233,6 +248,7 @@ td.num, th.num { text-align: right; }
       $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
       $('refresh').classList.remove('hidden'); $('lock').classList.remove('hidden');
       render(d);
+      loadAudience(refresh);
     } catch (e) {
       if (e.message !== 'forbidden') $('asof').textContent = 'Could not load. Try Refresh in a minute.';
     } finally { $('refresh').disabled = false; }
@@ -252,6 +268,56 @@ td.num, th.num { text-align: right; }
     renderDetail(d.detail);
   }
 
+  async function loadAudience(refresh) {
+    try { renderAudience(await call('/admin/audience', { refresh: !!refresh })); }
+    catch (e) { if (e.message !== 'forbidden') $('audience').innerHTML = '<div class="card help">Followers and audience did not load. Try Refresh in a minute.</div>'; }
+  }
+
+  const COUNTRY = (() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) { return null; } })();
+  const country = (c) => (COUNTRY && c ? COUNTRY.of(c) : c) || c;
+
+  function bars(rows, color, unit) {
+    if (!rows.length) return '<p class="help">No data yet.</p>';
+    const max = Math.max(...rows.map((r) => r[1]), 1);
+    return rows.map(([label, v]) => `<div class="hbar"><span>${esc(label)}</span><div class="track"><div class="fillb" style="width:${(v / max) * 100}%;background:${color}"></div></div><span class="v">${unit === '%' ? `${v}%` : fmt(v)}</span></div>`).join('');
+  }
+
+  function renderAudience(a) {
+    const yt = a.youtube || {}; const ig = a.instagram || {}; const fb = a.facebook || {}; const sp = a.spotify || {};
+    const hist = a.history || [];
+    const first = hist[0];
+    const sinceFirst = (k, now) => (first && first[k] != null && now != null && hist.length > 1 ? now - first[k] : null);
+    const ytNow = hist.length ? hist[hist.length - 1].youtube : null;
+    const fRow = (name, color, now, n30, prior, grow, note) => `<tr><td><span class="swatch" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${color};margin-right:8px"></span>${name}</td><td class="num">${fmt(now)}</td><td class="num">${n30 == null ? 'n/a' : (n30 >= 0 ? '+' : '') + fmt(n30)}</td><td class="num">${prior == null ? '' : (prior >= 0 ? '+' : '') + fmt(prior)}</td><td class="num">${grow == null ? '' : (grow >= 0 ? '+' : '') + fmt(grow)}</td><td class="help">${esc(note || '')}</td></tr>`;
+    const ytFollowers = yt.subscribers != null ? yt.subscribers : ytNow;
+    const table = `<div class="card scroll"><h3>Followers</h3><table><thead><tr><th>Platform</th><th class="num">Followers now</th><th class="num">Net new, last 30 days</th><th class="num">Prior 30 days</th><th class="num">Since daily record began</th><th></th></tr></thead><tbody>
+      ${fRow('YouTube (JMC channel)', 'var(--series-1)', ytFollowers, yt.status === 'ok' ? yt.newFollowers30 : null, yt.status === 'ok' ? yt.newFollowersPrior30 : null, sinceFirst('youtube', ytFollowers), yt.status === 'ok' ? `${fmt(yt.gained30)} gained, ${fmt(yt.lost30)} lost` : (yt.error || 'did not load'))}
+      ${fRow('Instagram', 'var(--series-3)', ig.followers, ig.newFollowers30, null, sinceFirst('instagram', ig.followers), ig.status === 'ok' ? 'started 11/26/26' : (ig.error || 'did not load'))}
+      ${fRow('Facebook', 'var(--series-4)', fb.followers, fb.newFollowers30, null, sinceFirst('facebook', fb.followers), fb.status === 'ok' ? 'started 11/26/26' : (fb.error || 'did not load'))}
+      ${fRow('Spotify', 'var(--text-secondary)', sp.followers, null, null, null, sp.asOf ? `typed in, as of ${dayName(sp.asOf)}` : 'not entered yet')}
+      </tbody></table><p class="help">The daily follower record started ${first ? dayName(first.day) : 'today'}${hist.length < 2 ? '; growth since then shows from tomorrow' : ` (${hist.length} days)`}. Meta keeps only 30 days of follower history, so this record is the long view.</p></div>`;
+
+    let ytCards = '';
+    if (yt.status === 'ok') {
+      const ageRows = Object.entries(yt.age || {}).sort((x, y) => x[0].localeCompare(y[0], 'en', { numeric: true }));
+      const gRows = Object.entries(yt.gender || {}).map(([k, v]) => [k === 'user_specified' ? 'Self-described' : k[0].toUpperCase() + k.slice(1), v]).sort((x, y) => y[1] - x[1]);
+      const mins = Math.floor((yt.avgViewSeconds30 || 0) / 60); const secs = String((yt.avgViewSeconds30 || 0) % 60).padStart(2, '0');
+      ytCards = `
+        <div class="card"><h3>YouTube viewers by age (last 90 days, signed-in viewers)</h3>${bars(ageRows, 'var(--series-1)', '%')}<h3 style="margin-top:14px">By gender</h3>${bars(gRows, 'var(--series-1)', '%')}</div>
+        <div class="card"><h3>YouTube views by country (last 90 days)</h3>${bars((yt.countries || []).map((c) => [country(c.country), c.views]), 'var(--series-1)')}</div>
+        <div class="card"><h3>How people find TIM on YouTube (last 30 days)</h3>${bars((yt.traffic || []).map((t) => [t.source, t.share]), 'var(--series-1)', '%')}
+          <p class="help" style="margin-top:12px">Watch time, last 30 days: <strong style="color:var(--text-primary)">${fmt(yt.watchHours30)} hours</strong>. Average view: <strong style="color:var(--text-primary)">${mins}:${secs}</strong>.</p></div>`;
+    }
+    let igCard = '';
+    if (ig.status === 'ok') {
+      if (ig.demographics) {
+        const d = ig.demographics;
+        igCard = `<div class="card"><h3>Instagram followers by age</h3>${bars(Object.entries(d.age || {}), 'var(--series-3)')}<h3 style="margin-top:14px">By gender</h3>${bars(Object.entries(d.gender || {}).map(([k, v]) => [({ F: 'Female', M: 'Male', U: 'Unknown' })[k] || k, v]), 'var(--series-3)')}<h3 style="margin-top:14px">Top cities</h3>${bars(Object.entries(d.city || {}), 'var(--series-3)')}</div>`;
+      } else igCard = `<div class="card"><h3>Instagram audience</h3><p class="help">${esc(ig.demoNote || '')}. ${fmt(ig.followers)} followers today.</p><h3 style="margin-top:14px">Facebook audience</h3><p class="help">${esc(fb.demoNote || '')}.</p></div>`;
+    }
+    $('audience').innerHTML = table + `<div class="split" style="margin-top:12px">${ytCards}${igCard}</div>`;
+  }
+
   function renderGoal(g) {
     const pct = g.target ? Math.min(100, (g.ytd / g.target) * 100) : 0;
     const pacePct = g.target ? Math.min(100, (g.paceTarget / g.target) * 100) : 0;
@@ -261,7 +327,13 @@ td.num, th.num { text-align: right; }
     const pace = g.onPace == null ? '' : g.onPace
       ? '<span class="status s-green"><span class="dot"></span>On pace</span>'
       : '<span class="status s-red"><span class="dot"></span>Behind pace</span>';
-    $('goal').innerHTML = `
+    const lp = g.lifetimeParts || {};
+    const life = g.lifetime == null ? '' : `
+      <div class="lifetime">
+        <div><div class="help">All-time views and listens, every platform</div><div class="big">${fmt(g.lifetime)}</div></div>
+        <div class="help">YouTube ${fmt(lp.youtube)} · Podbean ${fmt(lp.podbean)} · Instagram ${fmt(lp.instagram)} · Facebook ${fmt(lp.facebook)}${g.lifetimeComplete ? '' : ' · <span class="tag partial">Partial</span> a platform did not load'}</div>
+      </div>`;
+    $('goal').innerHTML = life + `
       <div class="row" style="justify-content:space-between">
         <div><div class="help">${g.year} so far</div><div class="big">${fmt(g.ytd)}</div></div>
         <div><div class="help">${g.year} target (2 × ${g.baselineYear})</div><div class="big" style="color:var(--gold)">${fmt(g.target)}</div></div>
@@ -294,7 +366,7 @@ td.num, th.num { text-align: right; }
       const head = `<div class="label"><span class="swatch" style="background:${pl.color}"></span>${pl.name}${p.status === 'manual' ? ' <span class="tag">typed in</span>' : ''}</div>`;
       if (p.status === 'not_connected') return `<div class="tile">${head}<div class="na">Not connected yet</div><div class="meta">Use Connections below.</div></div>`;
       if (p.status === 'not_tracked') return `<div class="tile">${head}<div class="na">Not tracked yet</div><div class="meta">Add numbers under Weekly numbers.</div></div>`;
-      if (p.status === 'error') return `<div class="tile">${head}<div class="na">Did not load</div><div class="meta">Try Refresh in a minute.</div></div>`;
+      if (p.status === 'error') return `<div class="tile">${head}<div class="na">Did not load</div><div class="meta">${p.error && / /.test(p.error) ? esc(p.error) : 'Try Refresh in a minute.'}</div></div>`;
       if (pl.id === 'podbean' && p.status === 'manual') {
         return `<div class="tile">${head}<div class="big">${fmt(p.last30)}</div><div class="meta">downloads, last 30 days${p.asOf ? `, as of ${dayName(p.asOf)}` : ''}</div><div class="meta">All time: ${fmt(p.lifetime)}</div></div>`;
       }
