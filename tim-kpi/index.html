@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>TIM KPIs</title>
+<style>
+.viz-root {
+  color-scheme: dark;
+  --surface-0: #0e0e0e;
+  --surface-1: #191919;
+  --surface-2: #242424;
+  --line: #333333;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --garnet: #782F40;
+  --gold: #CEB888;
+  --series-1: #338ced; /* YouTube */
+  --series-2: #e76624; /* Podbean */
+  --series-3: #00a888; /* Instagram */
+  --series-4: #d28e05; /* Facebook */
+  --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--surface-0); }
+body { font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text-primary); }
+header { background: var(--garnet); border-bottom: 2px solid var(--gold); padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+header h1 { margin: 0; font-size: 22px; }
+header .sub { color: var(--gold); font-size: 14px; }
+main { max-width: 1180px; margin: 0 auto; padding: 20px; }
+section { margin: 0 0 32px; }
+h2 { font-size: 19px; margin: 0 0 12px; color: var(--gold); font-weight: 600; }
+p.help { color: var(--text-secondary); margin: 4px 0 12px; font-size: 14px; }
+button, .btn { min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--gold); background: transparent; color: var(--text-primary); font: inherit; cursor: pointer; }
+button.primary { background: var(--gold); color: #111; border-color: var(--gold); font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+input, select { min-height: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text-primary); font: inherit; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-secondary); }
+.tag.partial { border-color: var(--warning); color: var(--warning); }
+.notes { background: var(--surface-1); border-left: 3px solid var(--warning); padding: 10px 14px; margin: 0 0 24px; font-size: 14px; color: var(--text-secondary); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.tile { background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.tile .label { font-size: 14px; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; }
+.tile .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.tile .big { font-size: 32px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.tile .meta { font-size: 13px; color: var(--text-secondary); }
+.tile .na { font-size: 18px; color: var(--text-secondary); margin: 10px 0; }
+.delta.up::before { content: "▲ "; } .delta.down::before { content: "▼ "; }
+.hero { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.hero .big { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bar { height: 14px; background: var(--surface-2); border-radius: 7px; position: relative; overflow: visible; margin: 14px 0 6px; }
+.bar .fill { height: 100%; background: var(--gold); border-radius: 7px; }
+.bar .pace { position: absolute; top: -5px; width: 2px; height: 24px; background: var(--text-primary); }
+.chart-wrap { background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; padding: 14px; position: relative; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; display: none; z-index: 5; min-width: 160px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 500; }
+td.num, th.num { text-align: right; }
+.status { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; }
+.status .dot { width: 10px; height: 10px; border-radius: 50%; }
+.s-green .dot { background: var(--good); } .s-amber .dot { background: var(--warning); } .s-red .dot { background: var(--critical); } .s-unknown .dot { background: var(--text-secondary); }
+.card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.scroll { overflow-x: auto; }
+#gate { max-width: 420px; margin: 60px auto; }
+.hidden { display: none !important; }
+@media (max-width: 640px) { .hero .big { font-size: 34px; } main { padding: 14px; } }
+@media print { header button, #manual, #connect { display: none; } }
+</style>
+</head>
+<body class="viz-root">
+<header>
+  <div>
+    <h1>The InNOLEvation® Mindset: KPIs</h1>
+    <div class="sub" id="asof">Enter the key to load</div>
+  </div>
+  <div class="row">
+    <button id="refresh" class="primary hidden">Refresh</button>
+    <button id="lock" class="hidden">Lock</button>
+  </div>
+</header>
+
+<main>
+  <form id="gate" class="card">
+    <h2>Private page</h2>
+    <p class="help">Enter the admin key. It stays in this browser tab only.</p>
+    <div class="row">
+      <input id="key" type="password" autocomplete="current-password" aria-label="Admin key" style="flex:1">
+      <button class="primary" type="submit">Open</button>
+    </div>
+    <p class="help" id="gate-msg"></p>
+  </form>
+
+  <div id="app" class="hidden">
+    <div id="notes" class="notes hidden"></div>
+
+    <section>
+      <h2>Goal: double last year's views and listens</h2>
+      <div class="hero" id="goal"></div>
+    </section>
+
+    <section>
+      <h2>Last 30 days by platform</h2>
+      <p class="help">Compared with the 30 days before. Each tile shows the date its data runs through.</p>
+      <div class="tiles" id="tiles"></div>
+    </section>
+
+    <section>
+      <h2>Views and listens by month</h2>
+      <div class="chart-wrap">
+        <div class="legend" id="legend"></div>
+        <div class="scroll"><svg id="chart" role="img" aria-label="Monthly views and listens by platform"></svg></div>
+        <div class="tip" id="tip"></div>
+        <div class="row" style="margin-top:8px"><button id="toggle-table" type="button">Show as table</button></div>
+        <div class="scroll hidden" id="month-table"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Platform health</h2>
+      <p class="help">Green means the platform shows the newest episode in the Podbean feed. Red means it doesn't, or the show isn't listed.</p>
+      <div class="card scroll" id="health"></div>
+    </section>
+
+    <section>
+      <h2>Recent episodes on YouTube</h2>
+      <p class="help">Views in the first 7 and first 30 days after release, so episodes compare fairly.</p>
+      <div class="card scroll" id="episodes"></div>
+    </section>
+
+    <section>
+      <h2>Top Shorts, last 30 days</h2>
+      <div class="card scroll" id="shorts"></div>
+    </section>
+
+    <section>
+      <h2>Spotify and Apple (detail, not added to the total)</h2>
+      <div class="card scroll" id="detail"></div>
+    </section>
+
+    <section id="manual">
+      <h2>Weekly numbers</h2>
+      <p class="help">For platforms with no data connection. Copy the number from the platform's dashboard. Podbean: Statistics, monthly downloads.</p>
+      <form class="card" id="manual-form">
+        <div class="row">
+          <select id="m-what" aria-label="What">
+            <option value="podbean|downloads|monthly">Podbean downloads in a month</option>
+            <option value="podbean|downloads_last30|snap">Podbean downloads, last 30 days</option>
+            <option value="podbean|downloads_lifetime|snap">Podbean downloads, all time</option>
+            <option value="spotify|plays|monthly">Spotify plays in a month</option>
+            <option value="spotify|followers|snap">Spotify followers</option>
+            <option value="apple|followers|snap">Apple followers</option>
+            <option value="apple|listeners_last30|snap">Apple listeners, last 30 days</option>
+            <option value="check|spotify_listed|bool">Spotify shows the newest episode</option>
+            <option value="check|amazon_listed|bool">Amazon Music shows the newest episode</option>
+          </select>
+          <input id="m-month" type="month" aria-label="Month">
+          <input id="m-value" inputmode="numeric" placeholder="Number" aria-label="Value" style="width:130px">
+          <select id="m-bool" aria-label="Yes or no" class="hidden"><option value="1">Yes</option><option value="0">No</option></select>
+          <button class="primary" type="submit">Save</button>
+        </div>
+        <p class="help" id="m-msg"></p>
+      </form>
+    </section>
+
+    <section id="connect">
+      <h2>Connections</h2>
+      <div class="card row">
+        <button type="button" data-provider="google">Connect YouTube (read only)</button>
+        <button type="button" data-provider="meta">Connect Instagram and Facebook</button>
+        <span class="help" id="c-msg"></span>
+      </div>
+    </section>
+
+    <section>
+      <h2>How each number is counted</h2>
+      <div class="card help" style="font-size:14px">
+        <p><b>Views and listens</b> = YouTube views on TIM videos + Podbean downloads + Instagram views + Facebook Page views.</p>
+        <p><b>Not added:</b> Spotify and Apple. Those apps play the audio file stored on Podbean, so Podbean's downloads already count them. Adding them would count the same listen twice.</p>
+        <p><b>TIM videos</b> are videos on the JMC channel whose title or description names the show or whose title starts with an episode number. Other JMC videos are left out. A Short is a TIM video of 3 minutes or less.</p>
+        <p><b>Windows</b> end yesterday, Eastern time. "Last 30 days" is compared with the 30 days before it. YouTube data usually runs 2 to 3 days behind.</p>
+        <p><b>Goal:</b> this year's total against double last year's total. "On pace" compares the total so far with the same share of the target.</p>
+        <p><b>Instagram and Facebook</b> count from 11/26/26, when the accounts started.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+  const API = 'https://tim-kpi.markmcnees-479.workers.dev';
+  const PLATFORMS = [
+    { id: 'youtube', name: 'YouTube', color: 'var(--series-1)' },
+    { id: 'podbean', name: 'Podbean', color: 'var(--series-2)' },
+    { id: 'instagram', name: 'Instagram', color: 'var(--series-3)' },
+    { id: 'facebook', name: 'Facebook', color: 'var(--series-4)' },
+  ];
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => (n == null ? 'n/a' : Number(n).toLocaleString('en-US'));
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const monthName = (ym) => new Date(ym + '-15T12:00:00Z').toLocaleString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' });
+  const dayName = (ymd) => ymd ? new Date(ymd + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: '2-digit', timeZone: 'UTC' }) : '';
+
+  let key = '';
+  try { key = sessionStorage.getItem('tim-kpi-key') || ''; } catch (e) { key = ''; }
+
+  async function call(path, body) {
+    const res = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key, ...body }) });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 403) { lock('That key did not work.'); throw new Error('forbidden'); }
+    if (!res.ok) throw new Error(data.error || 'request failed');
+    return data;
+  }
+
+  function lock(msg) {
+    key = '';
+    try { sessionStorage.removeItem('tim-kpi-key'); } catch (e) {}
+    $('app').classList.add('hidden'); $('gate').classList.remove('hidden');
+    $('refresh').classList.add('hidden'); $('lock').classList.add('hidden');
+    $('gate-msg').textContent = msg || '';
+    $('asof').textContent = 'Enter the key to load';
+  }
+
+  async function load(refresh) {
+    $('refresh').disabled = true;
+    $('asof').textContent = 'Loading...';
+    try {
+      const d = await call('/admin/kpi', { refresh: !!refresh });
+      $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
+      $('refresh').classList.remove('hidden'); $('lock').classList.remove('hidden');
+      render(d);
+    } catch (e) {
+      if (e.message !== 'forbidden') $('asof').textContent = 'Could not load. Try Refresh in a minute.';
+    } finally { $('refresh').disabled = false; }
+  }
+
+  function render(d) {
+    const t = new Date(d.asOf).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    $('asof').textContent = `As of ${t} ET` + (d.refreshLimited ? ' (refresh limited to once a minute)' : d.cached ? ' (saved copy, under 10 minutes old)' : '');
+    const notes = $('notes');
+    if (d.partial) { notes.classList.remove('hidden'); notes.innerHTML = '<span class="tag partial">Partial</span> ' + d.notes.map(esc).join('. ') + '.'; }
+    else notes.classList.add('hidden');
+    renderGoal(d.goal);
+    renderTiles(d.platforms);
+    renderChart(d.series);
+    renderHealth(d.health);
+    renderEpisodes(d.platforms.youtube);
+    renderDetail(d.detail);
+  }
+
+  function renderGoal(g) {
+    const pct = g.target ? Math.min(100, (g.ytd / g.target) * 100) : 0;
+    const pacePct = g.target ? Math.min(100, (g.paceTarget / g.target) * 100) : 0;
+    const flags = [];
+    if (!g.baselineComplete) flags.push(`${g.baselineYear} total is missing some months, so the target is low`);
+    if (g.ytdIncomplete) flags.push(`${g.year} so far is missing some numbers`);
+    const pace = g.onPace == null ? '' : g.onPace
+      ? '<span class="status s-green"><span class="dot"></span>On pace</span>'
+      : '<span class="status s-red"><span class="dot"></span>Behind pace</span>';
+    $('goal').innerHTML = `
+      <div class="row" style="justify-content:space-between">
+        <div><div class="help">${g.year} so far</div><div class="big">${fmt(g.ytd)}</div></div>
+        <div><div class="help">${g.year} target (2 × ${g.baselineYear})</div><div class="big" style="color:var(--gold)">${fmt(g.target)}</div></div>
+        <div><div class="help">${g.baselineYear} total</div><div class="big" style="font-size:28px">${fmt(g.baseline)}</div></div>
+      </div>
+      <div class="bar" aria-hidden="true"><div class="fill" style="width:${pct}%"></div><div class="pace" style="left:${pacePct}%"></div></div>
+      <div class="row" style="justify-content:space-between">
+        <span class="help">Pace mark: ${fmt(g.paceTarget)} by today. At this rate the year ends near ${fmt(g.projected)}.</span>
+        ${pace}
+      </div>
+      ${flags.length ? `<p class="help"><span class="tag partial">Partial</span> ${flags.map(esc).join('. ')}.</p>` : ''}`;
+  }
+
+  function spark(values, color) {
+    if (!values || values.length < 2) return '';
+    const w = 200, h = 36, max = Math.max(1, ...values);
+    const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - 2 - (v / max) * (h - 4)}`).join(' ');
+    return `<svg width="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true" style="height:36px;margin-top:6px"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+  }
+
+  function delta(p) {
+    if (p.change30 == null) return '<span class="meta">No earlier 30 days to compare</span>';
+    const up = p.change30 >= 0;
+    return `<span class="meta delta ${up ? 'up' : 'down'}">${up ? '+' : ''}${p.change30}% vs prior 30 days (${fmt(p.prior30)})</span>`;
+  }
+
+  function renderTiles(ps) {
+    $('tiles').innerHTML = PLATFORMS.map((pl) => {
+      const p = ps[pl.id] || {};
+      const head = `<div class="label"><span class="swatch" style="background:${pl.color}"></span>${pl.name}${p.status === 'manual' ? ' <span class="tag">typed in</span>' : ''}</div>`;
+      if (p.status === 'not_connected') return `<div class="tile">${head}<div class="na">Not connected yet</div><div class="meta">Use Connections below.</div></div>`;
+      if (p.status === 'not_tracked') return `<div class="tile">${head}<div class="na">Not tracked yet</div><div class="meta">Add numbers under Weekly numbers.</div></div>`;
+      if (p.status === 'error') return `<div class="tile">${head}<div class="na">Did not load</div><div class="meta">Try Refresh in a minute.</div></div>`;
+      if (pl.id === 'podbean' && p.status === 'manual') {
+        return `<div class="tile">${head}<div class="big">${fmt(p.last30)}</div><div class="meta">downloads, last 30 days${p.asOf ? `, as of ${dayName(p.asOf)}` : ''}</div><div class="meta">All time: ${fmt(p.lifetime)}</div></div>`;
+      }
+      const extra = pl.id === 'youtube'
+        ? `<div class="meta">Episodes ${fmt(p.episodes30)} · Shorts ${fmt(p.shorts30)} · ${fmt(p.subscribers)} subscribers</div><div class="meta">All-time TIM views: ${fmt(p.lifetime)}</div>`
+        : pl.id === 'podbean'
+          ? `<div class="meta">All time: ${fmt(p.lifetime)}</div>`
+          : `<div class="meta">${fmt(p.followers)} followers${p.since ? ` · counting since ${dayName(p.since)}` : ''}</div>`;
+      return `<div class="tile">${head}<div class="big">${fmt(p.last30)}</div><div class="meta">${pl.id === 'podbean' ? 'downloads' : 'views'}, last 30 days · data through ${dayName(p.dataThrough)}</div>${delta(p)}${spark(p.spark30, pl.color)}<div class="meta">Last 7 days: ${fmt(p.last7)}</div>${extra}</div>`;
+    }).join('');
+  }
+
+  function renderChart(series) {
+    const rows = series;
+    const W = Math.max(640, rows.length * 34), H = 260, padL = 56, padB = 28, padT = 10;
+    const max = Math.max(1, ...rows.map((r) => r.total));
+    const step = Math.pow(10, Math.floor(Math.log10(max)));
+    const top = Math.ceil(max / step) * step;
+    const y = (v) => padT + (H - padT - padB) * (1 - v / top);
+    const bw = (W - padL - 10) / rows.length;
+    let g = '';
+    for (let i = 0; i <= 4; i += 1) {
+      const v = (top / 4) * i;
+      g += `<line x1="${padL}" x2="${W - 6}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/>`;
+      g += `<text x="${padL - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${fmt(Math.round(v))}</text>`;
+    }
+    rows.forEach((r, i) => {
+      const x = padL + i * bw + 3, w = Math.max(4, bw - 6);
+      let base = 0;
+      const segs = PLATFORMS.filter((pl) => r[pl.id]);
+      segs.forEach((pl, j) => {
+        const v = r[pl.id];
+        const y1 = y(base + v), y0 = y(base);
+        const hgt = Math.max(0, y0 - y1 - (j > 0 ? 2 : 0));
+        const isTop = j === segs.length - 1;
+        g += isTop && hgt > 4
+          ? `<path d="M${x},${y0 - (j > 0 ? 2 : 0)} V${y1 + 4} Q${x},${y1} ${x + 4},${y1} H${x + w - 4} Q${x + w},${y1} ${x + w},${y1 + 4} V${y0 - (j > 0 ? 2 : 0)} Z" fill="${pl.color}"/>`
+          : `<rect x="${x}" y="${y1}" width="${w}" height="${hgt}" fill="${pl.color}"/>`;
+        base += v;
+      });
+      if (r.missing && r.missing.length) g += `<text x="${x + w / 2}" y="${y(base) - 4}" text-anchor="middle" font-size="11" fill="var(--warning)">*</text>`;
+      if (i % 2 === 0 || rows.length < 16) g += `<text x="${x + w / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--text-secondary)">${monthName(r.month)}</text>`;
+      g += `<rect class="hit" data-i="${i}" x="${padL + i * bw}" y="${padT}" width="${bw}" height="${H - padT - padB}" fill="transparent"/>`;
+    });
+    const svg = $('chart');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+    svg.innerHTML = g;
+    $('legend').innerHTML = PLATFORMS.map((pl) => `<span><span class="swatch" style="width:10px;height:10px;border-radius:2px;background:${pl.color}"></span>${pl.name}</span>`).join('') + '<span style="color:var(--warning)">* some numbers missing that month</span>';
+    const tip = $('tip');
+    svg.querySelectorAll('.hit').forEach((el) => {
+      el.addEventListener('mousemove', (ev) => {
+        const r = rows[Number(el.dataset.i)];
+        tip.innerHTML = `<b>${monthName(r.month)}</b><br>` + PLATFORMS.map((pl) => `<span class="swatch" style="display:inline-block;width:8px;height:8px;background:${pl.color};margin-right:6px"></span>${pl.name}: ${r[pl.id] == null ? 'missing' : fmt(r[pl.id])}`).join('<br>') + `<br><b>Total: ${fmt(r.total)}</b>`;
+        const box = $('chart').closest('.chart-wrap').getBoundingClientRect();
+        tip.style.display = 'block';
+        tip.style.left = Math.min(box.width - 180, ev.clientX - box.left + 12) + 'px';
+        tip.style.top = (ev.clientY - box.top + 12) + 'px';
+      });
+      el.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+    });
+    $('month-table').innerHTML = `<table><thead><tr><th>Month</th>${PLATFORMS.map((pl) => `<th class="num">${pl.name}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${monthName(r.month)}</td>${PLATFORMS.map((pl) => `<td class="num">${r[pl.id] == null ? 'missing' : fmt(r[pl.id])}</td>`).join('')}<td class="num"><b>${fmt(r.total)}</b></td></tr>`).join('')}</tbody></table>`;
+  }
+
+  const STATUS_LABEL = { green: 'Current', amber: 'Catching up', red: 'Problem', unknown: 'Not checked' };
+  function renderHealth(rows) {
+    $('health').innerHTML = `<table><thead><tr><th>Platform</th><th>Status</th><th>Newest episode it shows</th><th>How checked</th></tr></thead><tbody>${(rows || []).map((h) => `
+      <tr><td>${esc(h.platform)}</td>
+      <td><span class="status s-${h.status}"><span class="dot"></span>${STATUS_LABEL[h.status] || esc(h.status)}</span>${h.note ? `<div class="help">${esc(h.note)}</div>` : ''}</td>
+      <td>${h.newest && h.newest.number ? `Ep. ${h.newest.number}${h.newest.date ? `, ${dayName(h.newest.date)}` : ''}` : ''}</td>
+      <td class="help">${esc(h.how)}${h.asOf ? `, ${dayName(h.asOf)}` : ''}</td></tr>`).join('')}</tbody></table>`;
+  }
+
+  function renderEpisodes(yt) {
+    if (!yt || yt.status !== 'ok') { $('episodes').innerHTML = '<p class="help">Connect YouTube to see episodes.</p>'; $('shorts').innerHTML = '<p class="help">Connect YouTube to see Shorts.</p>'; return; }
+    $('episodes').innerHTML = `<table><thead><tr><th>Episode</th><th>Released</th><th class="num">First 7 days</th><th class="num">First 30 days</th><th class="num">All time</th></tr></thead><tbody>${yt.perEpisode.map((e) => `
+      <tr><td>${esc(e.title)}</td><td>${dayName(e.published)}</td><td class="num">${e.day7 == null ? 'not yet' : fmt(e.day7)}</td><td class="num">${e.day30 == null ? 'not yet' : fmt(e.day30)}</td><td class="num">${fmt(e.lifetime)}</td></tr>`).join('')}</tbody></table>
+      <p class="help">${fmt(yt.counts.episodes)} TIM episodes and ${fmt(yt.counts.shorts)} Shorts on YouTube. ${fmt(yt.counts.excludedNonTim)} other JMC videos are left out.</p>`;
+    $('shorts').innerHTML = yt.topShorts.length ? `<table><thead><tr><th>Short</th><th>Posted</th><th class="num">Views, last 30 days</th></tr></thead><tbody>${yt.topShorts.map((s) => `<tr><td>${esc(s.title)}</td><td>${dayName(s.published)}</td><td class="num">${fmt(s.views30)}</td></tr>`).join('')}</tbody></table>` : '<p class="help">No Short views in the last 30 days.</p>';
+  }
+
+  function renderDetail(det) {
+    const rows = [];
+    for (const [name, p] of [['Spotify', det.spotify], ['Apple', det.apple]]) {
+      if (!p) { rows.push(`<tr><td>${name}</td><td colspan="2" class="help">Not entered yet</td></tr>`); continue; }
+      for (const [metric, v] of Object.entries(p.snapshot || {})) rows.push(`<tr><td>${name}</td><td>${esc(metric.replace(/_/g, ' '))}</td><td class="num">${fmt(v.value)} <span class="help">as of ${dayName(v.asOf)}</span></td></tr>`);
+      for (const [metric, months] of Object.entries(p.monthly || {})) {
+        const last = Object.keys(months).sort().pop();
+        if (last) rows.push(`<tr><td>${name}</td><td>${esc(metric)} in ${monthName(last)}</td><td class="num">${fmt(months[last].value)} <span class="help">as of ${dayName(months[last].asOf)}</span></td></tr>`);
+      }
+    }
+    $('detail').innerHTML = `<table><tbody>${rows.join('')}</tbody></table>`;
+  }
+
+  $('gate').addEventListener('submit', (e) => {
+    e.preventDefault();
+    key = $('key').value.trim();
+    $('key').value = '';
+    try { sessionStorage.setItem('tim-kpi-key', key); } catch (err) {}
+    load(false);
+  });
+  $('refresh').addEventListener('click', () => load(true));
+  $('lock').addEventListener('click', () => lock(''));
+  $('toggle-table').addEventListener('click', () => {
+    const t = $('month-table'); t.classList.toggle('hidden');
+    $('toggle-table').textContent = t.classList.contains('hidden') ? 'Show as table' : 'Hide table';
+  });
+
+  function syncManualInputs() {
+    const kind = $('m-what').value.split('|')[2];
+    $('m-month').classList.toggle('hidden', kind !== 'monthly');
+    $('m-value').classList.toggle('hidden', kind === 'bool');
+    $('m-bool').classList.toggle('hidden', kind !== 'bool');
+  }
+  $('m-what').addEventListener('change', syncManualInputs); syncManualInputs();
+  $('manual-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const [platform, metric, kind] = $('m-what').value.split('|');
+    const body = { platform, metric, value: kind === 'bool' ? $('m-bool').value === '1' : Number(String($('m-value').value).replace(/,/g, '')) };
+    if (kind === 'monthly') body.month = $('m-month').value;
+    try { await call('/admin/manual', body); $('m-msg').textContent = 'Saved. Press Refresh to see it.'; $('m-value').value = ''; }
+    catch (err) { $('m-msg').textContent = err.message === 'forbidden' ? '' : `Not saved: ${err.message}.`; }
+  });
+
+  document.querySelectorAll('#connect [data-provider]').forEach((b) => b.addEventListener('click', async () => {
+    const win = window.open('about:blank', '_blank');
+    try { const r = await call('/admin/connect', { provider: b.dataset.provider }); if (win) win.location.href = r.url; else location.href = r.url; $('c-msg').textContent = 'Finish the sign-in in the new tab, then press Refresh.'; }
+    catch (err) { if (win) win.close(); $('c-msg').textContent = err.message === 'forbidden' ? '' : 'Could not start the sign-in.'; }
+  }));
+
+  if (key) load(false);
+})();
+</script>
+</body>
+</html>
