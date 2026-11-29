@@ -93,7 +93,7 @@ pre.preview { white-space: pre-wrap; background: var(--s2); border: 1px solid va
     <div class="tabs"><button id="t-pipe" class="on">Pipeline</button><button id="t-all">All guests</button></div>
     <section id="pipe" class="pipe">
       <div class="card scroll"><h2>Pipeline: scheduled, recorded, releasing</h2>
-        <p class="muted" style="margin:0 0 8px;font-size:14px">Pick an episode number and a release date for each recording. Next free number: <b id="nextep"></b>. Auto-send emails the promo pack from your Gmail once that episode is public on YouTube (8 a.m. to 8 p.m. Eastern), BCC to your FSU address.</p>
+        <p class="muted" style="margin:0 0 8px;font-size:14px">Pick an episode number and a release date for each recording. Next free number: <b id="nextep"></b>. Every hour the page's service checks YouTube; once an episode is public, that guest moves to the top as <b>Ready</b> with the promo pack built and the real link filled in. One click opens it in Outlook from mmcnees@fsu.edu; you press Send.</p>
         <table><thead><tr><th>Guest</th><th>Recording</th><th>Stage</th><th>Ep. #</th><th>Release</th><th>Promo pack</th></tr></thead><tbody id="prows"></tbody></table>
       </div>
     </section>
@@ -160,7 +160,7 @@ pre.preview { white-space: pre-wrap; background: var(--s2); border: 1px solid va
       <div class="muted" id="p-head" style="font-size:13px"></div>
       <pre class="preview" id="p-text"></pre>
       <div class="warn" id="p-block"></div>
-      <div class="row" style="margin-top:8px"><button type="button" class="small primary" id="p-on">Approve and turn on auto-send</button><button type="button" class="small" id="p-off">Turn off auto-send</button><button type="button" class="small" id="p-send">Send now</button></div>
+      <div class="row" style="margin-top:8px"><button type="button" class="small primary" id="p-send">Open in Outlook (FSU)</button></div>
     </div>
     <div class="sec">Notes</div>
     <label for="f-tags">Tags (comma separated)</label><input id="f-tags" placeholder="trustee, alum, founder, Seminole 100">
@@ -204,7 +204,7 @@ pre.preview { white-space: pre-wrap; background: var(--s2); border: 1px solid va
       doc = await call('/admin/bd/list', {});
       $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
       ['add','csv','lock'].forEach((id) => $(id).classList.remove('hidden'));
-      $('gmail').classList.toggle('hidden', !!(doc.meta && doc.meta.gmail));
+      $('gmail').classList.toggle('hidden', !(doc.meta && doc.meta.sender === 'gmail' && !doc.meta.gmail));
       $('asof').textContent = `${doc.guests.length} people` + (doc.updatedAt ? ` · saved ${new Date(doc.updatedAt).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} ET` : '');
       render();
     } catch (e) { if (e.message !== 'forbidden') $('asof').textContent = 'Could not load. Try again in a minute.'; }
@@ -223,8 +223,8 @@ pre.preview { white-space: pre-wrap; background: var(--s2); border: 1px solid va
     ['noemail', 'Missing email', (g) => !g.email && g.status !== 'do_not_contact'],
   ];
   const PIPE = ['invited', 'booked', 'recorded', 'release_scheduled'];
-  const inPipe = (g) => PIPE.includes(g.status) || (g.status === 'live' && g.autoPromo && !g.promoSentDate);
-  const stale = (g) => g.status === 'booked' && !g.recordingDate;
+  const ready = (g) => g.status === 'live' && !g.promoSentDate && g.plannedEpisode && (g.episodes || []).some((e) => e.n === g.plannedEpisode && e.youtube);
+  const inPipe = (g) => PIPE.includes(g.status) || ready(g);
   const used = () => { const m = new Map(); for (const g of doc.guests) { for (const e of g.episodes || []) if (e.n) m.set(e.n, (m.get(e.n) || 0) + 1); if (g.plannedEpisode && !(g.episodes || []).some((e) => e.n === g.plannedEpisode)) m.set(g.plannedEpisode, (m.get(g.plannedEpisode) || 0) + 1); } return m; };
   function nextFree() { let n = (doc.meta && doc.meta.nextEpisode) || 1; const u = used(); while (u.has(n)) n += 1; return n; }
   function stageOf(g) {
@@ -236,7 +236,7 @@ pre.preview { white-space: pre-wrap; background: var(--s2); border: 1px solid va
   function renderPipe() {
     $('nextep').textContent = nextFree();
     const list = doc.guests.filter((g) => inPipe(g) && !(g.status === 'booked' && !g.recordingDate));
-    const order = { release_scheduled: 0, recorded: 1, live: 0, booked: 2, invited: 3 };
+    const order = { live: -1, release_scheduled: 0, recorded: 1, booked: 2, invited: 3 };
     list.sort((a, b) => (order[a.status] - order[b.status]) || (a.releaseDate || a.recordingDate || '9').localeCompare(b.releaseDate || b.recordingDate || '9'));
     const u = used();
     $('prows').innerHTML = list.map((g) => {
@@ -248,20 +248,24 @@ pre.preview { white-space: pre-wrap; background: var(--s2); border: 1px solid va
       <td><span class="pill p-${esc(g.status)}">${esc(stageOf(g))}</span>${g.status === 'booked' && g.recordingDate && g.recordingDate < today() ? `<div style="margin-top:4px"><button class="small" data-act="recorded">Mark recorded</button></div>` : ''}</td>
       <td>${canNum ? `<input type="number" min="1" data-f="plannedEpisode" value="${esc(g.plannedEpisode || '')}" placeholder="${nextFree()}" aria-label="Episode number">${dup ? '<div class="warn">number in use</div>' : ''}` : ''}</td>
       <td>${canNum ? `<input type="date" data-f="releaseDate" value="${esc(g.releaseDate || '')}" aria-label="Release date">` : ''}</td>
-      <td><label class="toggle"><input type="checkbox" data-f="autoPromo" ${g.autoPromo ? 'checked' : ''} ${g.email ? '' : 'disabled'}> Auto-send</label>${g.email ? '' : '<div class="warn">no email</div>'}<div class="state">${esc(g.promoState || '')}</div></td></tr>`;
+      <td>${ready(g) && g.email ? `<button class="small primary" data-act="outlook">Open in Outlook</button> <button class="small" data-act="sent">Sent</button>` : ''}${g.email ? '' : '<div class="warn">no email</div>'}<div class="state">${esc(g.promoState || (canNum && g.plannedEpisode && g.releaseDate ? 'Pack builds itself when the episode is public' : ''))}</div></td></tr>`;
     }).join('') || '<tr><td colspan="6" class="muted">Nothing in the pipeline.</td></tr>';
-    const staleList = doc.guests.filter(stale);
-    if (staleList.length) $('prows').insertAdjacentHTML('beforeend', `<tr><td colspan="6" class="muted" style="font-size:13px">${staleList.length} older Calendly bookings have no recording date on file; they are under All guests, "Scheduled to record". Set each to Recorded, Live or Canceled.</td></tr>`);
     $('prows').querySelectorAll('tr[data-id]').forEach((tr) => {
       const g = doc.guests.find((x) => x.id === tr.dataset.id);
       tr.querySelector('.open').addEventListener('click', (ev) => { ev.preventDefault(); open(g); });
       const b = tr.querySelector('[data-act=recorded]'); if (b) b.addEventListener('click', () => quick(g, { status: 'recorded' }));
+      const ol = tr.querySelector('[data-act=outlook]'); if (ol) ol.addEventListener('click', () => outlookPack(g));
+      const sn = tr.querySelector('[data-act=sent]'); if (sn) sn.addEventListener('click', () => quick(g, { status: 'promo_sent', promoSentDate: today(), lastContact: today() }));
       tr.querySelectorAll('input[data-f]').forEach((el) => el.addEventListener('change', () => {
         const f = el.dataset.f;
-        if (f === 'autoPromo') { if (el.checked) { el.checked = false; open(g); preview(); } else quick(g, { autoPromo: false }); return; }
         quick(g, { [f]: f === 'plannedEpisode' ? (el.value ? Number(el.value) : '') : el.value });
       }));
     });
+  }
+  // The pack is built by the service (real link, the 3 Shorts) and opened as an Outlook draft from FSU.
+  async function outlookPack(g) {
+    try { const p = await call('/admin/bd/promo', { id: g.id }); if (!p.live) { alert('The episode is not public on YouTube yet.'); return; } compose(p.to, p.subject, p.text); }
+    catch (e) { if (e.message !== 'forbidden') alert(`Could not build the pack: ${e.message}`); }
   }
   async function quick(g, patch) {
     try {
@@ -297,7 +301,7 @@ pre.preview { white-space: pre-wrap; background: var(--s2); border: 1px solid va
     $('d-eps').innerHTML = (current.episodes || []).map((e) => `Ep. ${esc(e.n)}${e.released ? `, released ${dayName(e.released)}` : ''}${e.recorded ? `, recorded ${dayName(e.recorded)}` : ''}${e.youtube ? ` · <a href="${esc(e.youtube)}" target="_blank" rel="noopener">YouTube</a>` : ''}<div>${esc(e.title)}</div>`).join('<br>') || 'No episode yet';
     for (const f of FIELDS) { const el = $('f-' + f); if (el) el.value = current[f] || ''; }
     $('f-promoShorts').value = (current.promoShorts || []).join('\n');
-    $('p-auto').textContent = current.autoPromo ? `Auto-send is ON. ${current.promoState || ''}` : (current.promoSentDate ? `Sent ${dayName(current.promoSentDate)}.` : 'Auto-send is off.');
+    $('p-auto').textContent = current.promoSentDate ? `Sent ${dayName(current.promoSentDate)}.` : (current.promoState || '');
     $('p-box').classList.add('hidden');
     $('d-src').textContent = current.sources ? `Sources: ${current.sources}` : '';
     $('d-hist').innerHTML = (current.history || []).slice().reverse().map((h) => `${dayName(h.at)}: ${esc(h.what)}`).join('<br>');
@@ -310,12 +314,9 @@ pre.preview { white-space: pre-wrap; background: var(--s2); border: 1px solid va
     $('p-box').classList.remove('hidden'); $('p-text').textContent = 'Building preview...'; $('p-block').textContent = '';
     try {
       const p = await call('/admin/bd/promo', { id: current.id });
-      $('p-head').textContent = `To: ${p.to || '(no email)'} · From your Gmail, BCC mmcnees@fsu.edu, replies to mmcnees@fsu.edu · Subject: ${p.subject}`;
+      $('p-head').textContent = `To: ${p.to || '(no email)'} · From mmcnees@fsu.edu (Outlook) · Subject: ${p.subject}`;
       $('p-text').textContent = p.text;
-      const waitOnly = p.blockers.filter((b) => !/not public|already sent/.test(b));
-      $('p-block').textContent = p.blockers.length ? `Before it can send: ${p.blockers.join('; ')}.` : 'Ready to send.';
-      $('p-on').disabled = !!current.autoPromo || waitOnly.some((b) => /no email|status is/.test(b));
-      $('p-off').disabled = !current.autoPromo;
+      $('p-block').textContent = p.blockers.length ? `Not ready yet: ${p.blockers.join('; ')}. The link fills in once the episode is public.` : 'Ready: open it in Outlook and send.';
       $('p-send').disabled = p.blockers.length > 0;
       $('p-box').scrollIntoView({ block: 'nearest' });
     } catch (e) { if (e.message !== 'forbidden') $('p-text').textContent = `Preview failed: ${e.message}`; }
@@ -391,7 +392,7 @@ Mark`;
   }
 
   $('a-live').addEventListener('click', () => save({ status: 'live', liveDate: $('f-liveDate').value || latest(current) || today() }, 'Marked live. Next: send the promo pack.'));
-  $('a-promo').addEventListener('click', () => { const g = formGuest(); if (!g.email) { $('d-msg').textContent = 'Add an email first.'; return; } compose(g.email, `Your InNOLEvation® Mindset episode is live`, promoBody({ ...current, ...g })); $('d-msg').textContent = 'Draft opened in Outlook. Fill in the 3 Shorts links, send it, then press "Promo pack sent".'; });
+  $('a-promo').addEventListener('click', () => { const g = formGuest(); if (!g.email) { $('d-msg').textContent = 'Add an email first.'; return; } if (current.plannedEpisode) { outlookPack(current); $('d-msg').textContent = 'Draft opened in Outlook. After you send it, press "Promo pack sent".'; return; } compose(g.email, `Your InNOLEvation® Mindset episode is live`, promoBody({ ...current, ...g })); $('d-msg').textContent = 'Draft opened in Outlook. Fill in the 3 Shorts links, send it, then press "Promo pack sent".'; });
   $('a-sent').addEventListener('click', () => save({ status: 'promo_sent', promoSentDate: today(), lastContact: today() }, 'Promo pack marked sent.'));
   $('a-shared').addEventListener('click', () => save({ status: 'shared', sharedDate: today() }, 'Marked as shared. Reshare their post.'));
   $('a-follow').addEventListener('click', () => { const g = formGuest(); if (!g.email) { $('d-msg').textContent = 'Add an email first.'; return; } compose(g.email, 'Coming back on The InNOLEvation® Mindset?', followBody({ ...current, ...g })); save({ status: 'invited_back', lastContact: today(), nextAction: 'Waiting on reply to follow-up invite', nextActionDate: new Date(Date.now() + 7 * 864e5).toLocaleDateString('en-CA') }, 'Draft opened in Outlook and marked invited back. Send it from Outlook.'); });
@@ -399,16 +400,7 @@ Mark`;
   $('d-form').addEventListener('submit', (e) => { e.preventDefault(); save(); });
   $('f-suggest').addEventListener('click', () => { $('f-plannedEpisode').value = nextFree(); });
   $('p-preview').addEventListener('click', async () => { if (current && current.id) await save(null, 'Saved.'); preview(); });
-  $('p-on').addEventListener('click', async () => { await save({ autoPromo: true }, 'Auto-send is on. The pack goes out once the episode is public on YouTube.'); preview(); });
-  $('p-off').addEventListener('click', async () => { await save({ autoPromo: false }, 'Auto-send is off.'); preview(); });
-  $('p-send').addEventListener('click', async () => {
-    if (!confirm(`Send the promo pack to ${current.email} now?`)) return;
-    try {
-      const r = await call('/admin/bd/promo', { id: current.id, send: true, version: doc.version });
-      doc.version = r.version; const i = doc.guests.findIndex((x) => x.id === r.guest.id); doc.guests[i] = r.guest;
-      open(r.guest); render(); $('d-msg').textContent = r.already ? 'Already sent earlier; marked sent.' : 'Promo pack sent from your Gmail.';
-    } catch (e) { if (e.message === 'stale') { $('d-msg').textContent = 'Reloading; try again.'; await load(); } else if (e.message !== 'forbidden') $('d-msg').textContent = `Not sent: ${e.message}`; }
-  });
+  $('p-send').addEventListener('click', async () => { await outlookPack(current); $('d-msg').textContent = 'Draft opened in Outlook. After you send it, press "Promo pack sent".'; });
   $('gmail').addEventListener('click', async () => { try { const r = await call('/admin/connect', { provider: 'gmail' }); window.open(r.url, '_blank'); $('asof').textContent = 'Finish the Google sign-in in the new tab, then reload this page.'; } catch (e) {} });
   $('t-pipe').addEventListener('click', () => { $('pipe').classList.remove('hidden'); $('all').classList.add('hidden'); $('t-pipe').classList.add('on'); $('t-all').classList.remove('on'); });
   $('t-all').addEventListener('click', () => { $('all').classList.remove('hidden'); $('pipe').classList.add('hidden'); $('t-all').classList.add('on'); $('t-pipe').classList.remove('on'); });
