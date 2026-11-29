@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>TIM Guest BD</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0e0e0e; --s1: #191919; --s2: #242424; --line: #333; --text: #efefef; --muted: #a3a3a3;
+  --garnet: #782F40; --gold: #CEB888;
+  --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d; --blue: #338ced;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { background: var(--garnet); border-bottom: 2px solid var(--gold); padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+header h1 { margin: 0; font-size: 22px; }
+header .sub { color: var(--gold); font-size: 14px; }
+main { max-width: 1280px; margin: 0 auto; padding: 18px; }
+h2 { font-size: 18px; color: var(--gold); margin: 0 0 10px; font-weight: 600; }
+button, .btn { min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--gold); background: transparent; color: var(--text); font: inherit; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+button.primary, .btn.primary { background: var(--gold); color: #111; font-weight: 600; }
+button.small { min-height: 32px; padding: 0 10px; font-size: 14px; }
+button:disabled { opacity: .5; cursor: default; }
+input, select, textarea { min-height: 40px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--s2); color: var(--text); font: inherit; width: 100%; }
+textarea { min-height: 90px; resize: vertical; }
+label { font-size: 13px; color: var(--muted); display: block; margin: 8px 0 3px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.card { background: var(--s1); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.hidden { display: none !important; }
+.queues { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.queue { background: var(--s1); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; text-align: left; display: block; min-height: 0; }
+.queue.on { border-color: var(--gold); }
+.queue .n { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.queue .l { font-size: 14px; color: var(--muted); }
+.filters { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; margin-bottom: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; position: sticky; top: 0; background: var(--s1); }
+tr.g { cursor: pointer; }
+tr.g:hover td { background: #1f1f1f; }
+.pill { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--text); white-space: nowrap; }
+.p-booked { border-color: var(--muted); } .p-recorded { border-color: var(--blue); } .p-live { border-color: var(--warning); }
+.p-promo_sent { border-color: var(--gold); } .p-shared { border-color: var(--good); } .p-follow_up, .p-invited_back { border-color: #b58cff; } .p-do_not_contact { border-color: var(--critical); }
+.muted { color: var(--muted); }
+.scroll { overflow: auto; max-height: 70vh; }
+#drawer { position: fixed; top: 0; right: 0; width: min(560px, 100%); height: 100%; background: var(--s1); border-left: 2px solid var(--gold); overflow-y: auto; padding: 18px; z-index: 20; box-shadow: -10px 0 30px rgba(0,0,0,.5); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.msg { font-size: 14px; color: var(--gold); min-height: 20px; }
+.ep a { color: var(--gold); }
+.hist { font-size: 13px; color: var(--muted); }
+#gate { max-width: 420px; margin: 60px auto; }
+@media (max-width: 760px) { .filters { grid-template-columns: 1fr 1fr; } .grid2 { grid-template-columns: 1fr; } .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>The InNOLEvation® Mindset: Guest BD</h1>
+    <div class="sub" id="asof">Enter the key to load</div>
+  </div>
+  <div class="row">
+    <button id="add" class="hidden">Add guest</button>
+    <button id="csv" class="hidden">Export CSV</button>
+    <button id="lock" class="hidden">Lock</button>
+  </div>
+</header>
+
+<main>
+  <form id="gate" class="card">
+    <h2>Private page</h2>
+    <p class="muted">Same admin key as the KPI page. It stays in this browser tab only.</p>
+    <div class="row"><input id="key" type="password" autocomplete="current-password" aria-label="Admin key" style="flex:1"><button class="primary" type="submit">Open</button></div>
+    <p class="msg" id="gate-msg"></p>
+  </form>
+
+  <div id="app" class="hidden">
+    <div class="queues" id="queues"></div>
+    <div class="filters">
+      <input id="q" placeholder="Search name, company, episode, notes" aria-label="Search">
+      <select id="fstatus" aria-label="Status"></select>
+      <select id="femail" aria-label="Contact"><option value="">Any contact</option><option value="yes">Has email</option><option value="no">No email</option></select>
+      <span class="muted" id="count"></span>
+    </div>
+    <div class="card scroll"><table><thead><tr><th>Guest</th><th>Episodes</th><th class="hide-sm">Released</th><th>Status</th><th class="hide-sm">Email</th><th class="hide-sm">Next action</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+</main>
+
+<aside id="drawer" class="hidden" aria-label="Guest details">
+  <div class="row" style="justify-content:space-between"><h2 id="d-title" style="margin:0">Guest</h2><button class="small" id="d-close">Close</button></div>
+  <div id="d-eps" class="ep muted" style="margin-top:6px"></div>
+  <div class="actions">
+    <button class="small" id="a-live">Mark live</button>
+    <button class="small primary" id="a-promo">Promo pack email</button>
+    <button class="small" id="a-sent">Promo pack sent</button>
+    <button class="small" id="a-shared">Guest shared it</button>
+    <button class="small" id="a-follow">Follow-up show invite</button>
+    <button class="small" id="a-checkin">Check-in note</button>
+  </div>
+  <p class="msg" id="d-msg"></p>
+  <form id="d-form">
+    <div class="grid2">
+      <div><label for="f-name">Name</label><input id="f-name" required></div>
+      <div><label for="f-status">Status</label><select id="f-status"></select></div>
+      <div><label for="f-company">Company</label><input id="f-company"></div>
+      <div><label for="f-role">Title / role</label><input id="f-role"></div>
+      <div><label for="f-email">Email</label><input id="f-email" type="email"></div>
+      <div><label for="f-email2">Other email</label><input id="f-email2" type="email"></div>
+      <div><label for="f-phone">Phone</label><input id="f-phone"></div>
+      <div><label for="f-website">Website</label><input id="f-website"></div>
+      <div><label for="f-linkedin">LinkedIn</label><input id="f-linkedin"></div>
+      <div><label for="f-instagram">Instagram</label><input id="f-instagram"></div>
+      <div><label for="f-x">X</label><input id="f-x"></div>
+      <div><label for="f-businessAddress">Business address</label><input id="f-businessAddress"></div>
+      <div><label for="f-liveDate">Went live</label><input id="f-liveDate" type="date"></div>
+      <div><label for="f-promoSentDate">Promo pack sent</label><input id="f-promoSentDate" type="date"></div>
+      <div><label for="f-sharedDate">Guest shared</label><input id="f-sharedDate" type="date"></div>
+      <div><label for="f-lastContact">Last contact</label><input id="f-lastContact" type="date"></div>
+      <div><label for="f-nextAction">Next action</label><input id="f-nextAction" placeholder="e.g. Invite back for spring follow-up"></div>
+      <div><label for="f-nextActionDate">Next action date</label><input id="f-nextActionDate" type="date"></div>
+    </div>
+    <label for="f-tags">Tags (comma separated)</label><input id="f-tags" placeholder="trustee, alum, founder, Seminole 100">
+    <label for="f-about">About (from booking)</label><textarea id="f-about"></textarea>
+    <label for="f-notes">Notes</label><textarea id="f-notes"></textarea>
+    <div class="row" style="margin-top:12px"><button class="primary" type="submit">Save</button><span class="muted" id="d-src"></span></div>
+    <div class="hist" id="d-hist" style="margin-top:12px"></div>
+  </form>
+</aside>
+
+<script>
+(() => {
+  const API = 'https://tim-kpi.markmcnees-479.workers.dev';
+  const STATUS = [['booked','Booked'],['recorded','Recorded'],['live','Live'],['promo_sent','Promo pack sent'],['shared','Guest shared'],['follow_up','Follow-up candidate'],['invited_back','Invited back'],['do_not_contact','Do not contact']];
+  const LABEL = Object.fromEntries(STATUS);
+  const FIELDS = ['name','status','company','role','email','email2','phone','website','linkedin','instagram','x','businessAddress','liveDate','promoSentDate','sharedDate','lastContact','nextAction','nextActionDate','tags','about','notes'];
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  const dayName = (d) => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: '2-digit', timeZone: 'UTC' }) : '';
+  let key = ''; try { key = sessionStorage.getItem('tim-kpi-key') || ''; } catch (e) {}
+  let doc = { version: 0, guests: [] }; let current = null; let queue = '';
+
+  async function call(path, body) {
+    const res = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key, ...body }) });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 403) { lock('That key did not work.'); throw new Error('forbidden'); }
+    if (res.status === 409) throw new Error('stale');
+    if (!res.ok) throw new Error(data.error || 'request failed');
+    return data;
+  }
+  function lock(msg) {
+    key = ''; try { sessionStorage.removeItem('tim-kpi-key'); } catch (e) {}
+    $('app').classList.add('hidden'); $('drawer').classList.add('hidden'); $('gate').classList.remove('hidden');
+    ['add','csv','lock'].forEach((id) => $(id).classList.add('hidden'));
+    $('gate-msg').textContent = msg || ''; $('asof').textContent = 'Enter the key to load';
+  }
+  async function load() {
+    $('asof').textContent = 'Loading...';
+    try {
+      doc = await call('/admin/bd/list', {});
+      $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
+      ['add','csv','lock'].forEach((id) => $(id).classList.remove('hidden'));
+      $('asof').textContent = `${doc.guests.length} people` + (doc.updatedAt ? ` · saved ${new Date(doc.updatedAt).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} ET` : '');
+      render();
+    } catch (e) { if (e.message !== 'forbidden') $('asof').textContent = 'Could not load. Try again in a minute.'; }
+  }
+
+  const latest = (g) => (g.episodes || []).reduce((a, e) => (e.released > a ? e.released : a), '');
+  const daysSince = (d) => d ? Math.floor((Date.parse(today()) - Date.parse(d)) / 864e5) : null;
+  const QUEUES = [
+    ['promo', 'Live, promo pack not sent', (g) => g.status === 'live' && !g.promoSentDate && daysSince(latest(g)) != null && daysSince(latest(g)) <= 120],
+    ['share', 'Promo sent, no share yet', (g) => g.status === 'promo_sent'],
+    ['recorded', 'Recorded, not live yet', (g) => g.status === 'recorded'],
+    ['booked', 'Booked', (g) => g.status === 'booked'],
+    ['follow', 'Follow-up candidates', (g) => g.status === 'follow_up'],
+    ['due', 'Next action due', (g) => g.nextActionDate && g.nextActionDate <= today()],
+    ['noemail', 'Missing email', (g) => !g.email && g.status !== 'do_not_contact'],
+  ];
+  function render() {
+    $('queues').innerHTML = `<button class="queue ${queue === '' ? 'on' : ''}" data-q=""><div class="n">${doc.guests.length}</div><div class="l">Everyone</div></button>` +
+      QUEUES.map(([id, label, fn]) => `<button class="queue ${queue === id ? 'on' : ''}" data-q="${id}"><div class="n">${doc.guests.filter(fn).length}</div><div class="l">${label}</div></button>`).join('');
+    $('queues').querySelectorAll('.queue').forEach((b) => b.addEventListener('click', () => { queue = b.dataset.q; render(); }));
+    const q = $('q').value.trim().toLowerCase(); const fs = $('fstatus').value; const fe = $('femail').value;
+    const qfn = (QUEUES.find((x) => x[0] === queue) || [])[2];
+    const list = doc.guests.filter((g) => (!qfn || qfn(g)) && (!fs || g.status === fs) && (!fe || (fe === 'yes' ? !!g.email : !g.email)) &&
+      (!q || [g.name, g.company, g.role, g.notes, g.tags, g.about, ...(g.episodes || []).map((e) => `${e.n} ${e.title}`)].join(' ').toLowerCase().includes(q)));
+    list.sort((a, b) => (latest(b) || '0').localeCompare(latest(a) || '0'));
+    $('count').textContent = `${list.length} shown`;
+    $('rows').innerHTML = list.map((g) => `<tr class="g" data-id="${esc(g.id)}"><td><b>${esc(g.name)}</b><div class="muted">${esc([g.role, g.company].filter(Boolean).join(', '))}</div></td>
+      <td>${(g.episodes || []).map((e) => esc(e.n)).join(', ')}</td><td class="hide-sm">${dayName(latest(g))}</td>
+      <td><span class="pill p-${esc(g.status)}">${esc(LABEL[g.status] || g.status)}</span></td>
+      <td class="hide-sm">${g.email ? `<a href="mailto:${esc(g.email)}" style="color:var(--gold)" onclick="event.stopPropagation()">${esc(g.email)}</a>` : '<span class="muted">none</span>'}</td>
+      <td class="hide-sm">${esc(g.nextAction)}${g.nextActionDate ? ` <span class="muted">${dayName(g.nextActionDate)}</span>` : ''}</td></tr>`).join('');
+    $('rows').querySelectorAll('tr.g').forEach((tr) => tr.addEventListener('click', () => open(doc.guests.find((x) => x.id === tr.dataset.id))));
+  }
+
+  function open(g) {
+    current = g || { id: '', episodes: [], status: 'booked' };
+    $('d-title').textContent = current.name || 'New guest';
+    $('d-eps').innerHTML = (current.episodes || []).map((e) => `Ep. ${esc(e.n)}${e.released ? `, released ${dayName(e.released)}` : ''}${e.recorded ? `, recorded ${dayName(e.recorded)}` : ''}${e.youtube ? ` · <a href="${esc(e.youtube)}" target="_blank" rel="noopener">YouTube</a>` : ''}<div>${esc(e.title)}</div>`).join('<br>') || 'No episode yet';
+    for (const f of FIELDS) { const el = $('f-' + f); if (el) el.value = current[f] || ''; }
+    $('d-src').textContent = current.sources ? `Sources: ${current.sources}` : '';
+    $('d-hist').innerHTML = (current.history || []).slice().reverse().map((h) => `${dayName(h.at)}: ${esc(h.what)}`).join('<br>');
+    $('d-msg').textContent = '';
+    $('drawer').classList.remove('hidden');
+  }
+  function formGuest() { const g = { id: current.id, episodes: current.episodes }; for (const f of FIELDS) { const el = $('f-' + f); if (el) g[f] = el.value.trim(); } return g; }
+  async function save(patch, okMsg) {
+    const g = { ...formGuest(), ...(patch || {}) };
+    try {
+      const r = await call('/admin/bd/save', { version: doc.version, guest: g });
+      doc.version = r.version;
+      const i = doc.guests.findIndex((x) => x.id === r.guest.id);
+      if (i >= 0) doc.guests[i] = r.guest; else doc.guests.unshift(r.guest);
+      open(r.guest); render(); $('d-msg').textContent = okMsg || 'Saved.';
+    } catch (e) {
+      if (e.message === 'stale') { $('d-msg').textContent = 'Someone saved a change in another tab. Reloading; make your edit again.'; await load(); }
+      else if (e.message !== 'forbidden') $('d-msg').textContent = `Not saved: ${e.message}.`;
+    }
+  }
+
+  // Emails open in Outlook on the web (mmcnees@fsu.edu), ready to review and send.
+  function compose(to, subject, body) {
+    const url = `https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(to || '')}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    if (url.length > 7000) { navigator.clipboard && navigator.clipboard.writeText(body); window.open(`https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(to || '')}&subject=${encodeURIComponent(subject)}`, '_blank'); $('d-msg').textContent = 'Email body copied; paste it into the Outlook draft.'; return; }
+    window.open(url, '_blank', 'noopener');
+  }
+  const first = (n) => String(n || '').replace(/^(Dr\.?|Mr\.?|Ms\.?|Mrs\.?)\s+/i, '').split(' ')[0];
+  const lastEp = (g) => (g.episodes || []).slice().sort((a, b) => (b.n || 0) - (a.n || 0))[0] || {};
+  function promoBody(g) {
+    const e = lastEp(g); const link = e.youtube || '[episode link]';
+    const tags = 'Tag: Dr. Mark McNees, Florida State University, Florida State University - Jim Moran College of Entrepreneurship';
+    return `Hi ${first(g.name)},
+
+Thank you again for coming on The InNOLEvation® Mindset. Your episode is live:
+${link}
+
+Three short clips from the conversation:
+1. [Short 1 link]
+2. [Short 2 link]
+3. [Short 3 link]
+
+A ready-to-copy LinkedIn post:
+I joined Dr. Mark McNees on The InNOLEvation® Mindset, Florida State University's innovation and entrepreneurship podcast from the Jim Moran College of Entrepreneurship, to talk about ${e.title ? e.title.replace(/\s*\|.*$/, '') : '[topic]'}. Full episode: ${link}
+${tags}
+#InNOLEvationMindset #FSU #Entrepreneurship
+
+And one for X:
+Had a great conversation with Dr. Mark McNees on The InNOLEvation® Mindset from FSU's Jim Moran College of Entrepreneurship. Full episode: ${link} #InNOLEvationMindset
+
+If you would like the original MP4 files of the clips, I can send a OneDrive link.
+
+If you share it, I'll reshare it.
+
+Best,
+Mark`;
+  }
+  function followBody(g) {
+    const e = lastEp(g);
+    return `Hi ${first(g.name)},
+
+I have been thinking about our conversation on Episode ${e.n || ''} of The InNOLEvation® Mindset${e.released ? ` back in ${new Date(e.released + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''}. A lot has happened since then, and I would love to have you back for a follow-up episode to hear what has changed${g.company ? ` at ${g.company}` : ''} and what you have learned along the way.
+
+Please plan on about 90 minutes for the recording in our studio in the William Johnston Building. If a couple of dates work for you, I will send times that fit.
+
+Best,
+Mark`;
+  }
+  function checkinBody(g) {
+    return `Hi ${first(g.name)},
+
+I was thinking about you and wanted to check in. How are things going${g.company ? ` with ${g.company}` : ''}? Anything new I should know about, or anyone you think would be a great guest for The InNOLEvation® Mindset?
+
+Best,
+Mark`;
+  }
+
+  $('a-live').addEventListener('click', () => save({ status: 'live', liveDate: $('f-liveDate').value || latest(current) || today() }, 'Marked live. Next: send the promo pack.'));
+  $('a-promo').addEventListener('click', () => { const g = formGuest(); if (!g.email) { $('d-msg').textContent = 'Add an email first.'; return; } compose(g.email, `Your InNOLEvation® Mindset episode is live`, promoBody({ ...current, ...g })); $('d-msg').textContent = 'Draft opened in Outlook. Fill in the 3 Shorts links, send it, then press "Promo pack sent".'; });
+  $('a-sent').addEventListener('click', () => save({ status: 'promo_sent', promoSentDate: today(), lastContact: today() }, 'Promo pack marked sent.'));
+  $('a-shared').addEventListener('click', () => save({ status: 'shared', sharedDate: today() }, 'Marked as shared. Reshare their post.'));
+  $('a-follow').addEventListener('click', () => { const g = formGuest(); if (!g.email) { $('d-msg').textContent = 'Add an email first.'; return; } compose(g.email, 'Coming back on The InNOLEvation® Mindset?', followBody({ ...current, ...g })); save({ status: 'invited_back', lastContact: today(), nextAction: 'Waiting on reply to follow-up invite', nextActionDate: new Date(Date.now() + 7 * 864e5).toLocaleDateString('en-CA') }, 'Draft opened in Outlook and marked invited back. Send it from Outlook.'); });
+  $('a-checkin').addEventListener('click', () => { const g = formGuest(); if (!g.email) { $('d-msg').textContent = 'Add an email first.'; return; } compose(g.email, 'Checking in', checkinBody({ ...current, ...g })); save({ lastContact: today() }, 'Draft opened in Outlook. Send it from Outlook.'); });
+  $('d-form').addEventListener('submit', (e) => { e.preventDefault(); save(); });
+  $('d-close').addEventListener('click', () => $('drawer').classList.add('hidden'));
+  $('add').addEventListener('click', () => open(null));
+  $('q').addEventListener('input', render); $('fstatus').addEventListener('change', render); $('femail').addEventListener('change', render);
+  $('csv').addEventListener('click', () => {
+    const cols = ['name','company','role','email','phone','website','linkedin','status','liveDate','promoSentDate','sharedDate','lastContact','nextAction','nextActionDate','tags'];
+    const cell = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const lines = [['episodes', ...cols].join(',')].concat(doc.guests.map((g) => [cell((g.episodes || []).map((e) => e.n).join(' ')), ...cols.map((c) => cell(g[c]))].join(',')));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' })); a.download = `tim-guests-${today()}.csv`; a.click();
+  });
+  $('lock').addEventListener('click', () => lock(''));
+  $('gate').addEventListener('submit', (e) => { e.preventDefault(); key = $('key').value.trim(); $('key').value = ''; try { sessionStorage.setItem('tim-kpi-key', key); } catch (err) {} load(); });
+  $('fstatus').innerHTML = '<option value="">Any status</option>' + STATUS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  $('f-status').innerHTML = STATUS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('drawer').classList.add('hidden'); });
+  if (key) load();
+})();
+</script>
+</body>
+</html>
