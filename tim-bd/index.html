@@ -280,7 +280,7 @@ pre.preview { white-space: pre-wrap; background: var(--s2); border: 1px solid va
     renderPipe();
     $('queues').innerHTML = `<button class="queue ${queue === '' ? 'on' : ''}" data-q=""><div class="n">${doc.guests.length}</div><div class="l">Everyone</div></button>` +
       QUEUES.map(([id, label, fn]) => `<button class="queue ${queue === id ? 'on' : ''}" data-q="${id}"><div class="n">${doc.guests.filter(fn).length}</div><div class="l">${label}</div></button>`).join('');
-    $('queues').querySelectorAll('.queue').forEach((b) => b.addEventListener('click', () => { queue = b.dataset.q; render(); }));
+    $('queues').querySelectorAll('.queue').forEach((b) => b.addEventListener('click', () => { queue = b.dataset.q; $('fstatus').value = ''; render(); }));
     const q = $('q').value.trim().toLowerCase(); const fs = $('fstatus').value; const fe = $('femail').value;
     const qfn = (QUEUES.find((x) => x[0] === queue) || [])[2];
     const list = doc.guests.filter((g) => (!qfn || qfn(g)) && (!fs || g.status === fs) && (!fe || (fe === 'yes' ? !!g.email : !g.email)) &&
@@ -406,7 +406,7 @@ Mark`;
   $('t-all').addEventListener('click', () => { $('all').classList.remove('hidden'); $('pipe').classList.add('hidden'); $('t-all').classList.add('on'); $('t-pipe').classList.remove('on'); });
   $('d-close').addEventListener('click', () => $('drawer').classList.add('hidden'));
   $('add').addEventListener('click', () => open(null));
-  $('q').addEventListener('input', render); $('fstatus').addEventListener('change', render); $('femail').addEventListener('change', render);
+  $('q').addEventListener('input', render); $('fstatus').addEventListener('change', () => { queue = ''; render(); }); $('femail').addEventListener('change', render);
   $('csv').addEventListener('click', () => {
     const cols = ['name','company','role','email','phone','website','linkedin','status','liveDate','promoSentDate','sharedDate','lastContact','nextAction','nextActionDate','tags'];
     const cell = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
