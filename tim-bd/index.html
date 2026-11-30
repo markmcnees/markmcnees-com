@@ -41,7 +41,7 @@ th { color: var(--muted); font-weight: 500; position: sticky; top: 0; background
 tr.g { cursor: pointer; }
 tr.g:hover td { background: #1f1f1f; }
 .pill { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--text); white-space: nowrap; }
-.p-invited { border-color: #666; border-style: dashed; } .p-release_scheduled { border-color: #5ad1e6; } .p-canceled { border-color: #555; color: var(--muted); }
+.p-invited { border-color: #666; border-style: dashed; } .p-release_scheduled { border-color: #5ad1e6; } .p-canceled { border-color: #555; color: var(--muted); } .p-reschedule { border-color: var(--critical); }
 .p-booked { border-color: var(--muted); } .p-recorded { border-color: var(--blue); } .p-live { border-color: var(--warning); }
 .p-promo_sent { border-color: var(--gold); } .p-shared { border-color: var(--good); } .p-follow_up, .p-invited_back { border-color: #b58cff; } .p-do_not_contact { border-color: var(--critical); }
 .muted { color: var(--muted); }
@@ -174,7 +174,7 @@ pre.preview { white-space: pre-wrap; background: var(--s2); border: 1px solid va
 <script>
 (() => {
   const API = 'https://tim-kpi.markmcnees-479.workers.dev';
-  const STATUS = [['invited','Invited'],['booked','Scheduled to record'],['recorded','Recorded, needs edit'],['release_scheduled','Release scheduled'],['live','Live'],['promo_sent','Promo pack sent'],['shared','Guest shared'],['follow_up','Follow-up candidate'],['invited_back','Invited back'],['canceled','Canceled'],['do_not_contact','Do not contact']];
+  const STATUS = [['invited','Invited'],['reschedule','Needs reschedule'],['booked','Scheduled to record'],['recorded','Recorded, needs edit'],['release_scheduled','Release scheduled'],['live','Live'],['promo_sent','Promo pack sent'],['shared','Guest shared'],['follow_up','Follow-up candidate'],['invited_back','Invited back'],['canceled','Canceled'],['do_not_contact','Do not contact']];
   const LABEL = Object.fromEntries(STATUS);
   const FIELDS = ['name','status','company','role','email','email2','phone','website','linkedin','instagram','x','businessAddress','liveDate','promoSentDate','sharedDate','lastContact','nextAction','nextActionDate','tags','about','notes','recordingDate','recordingTime','format','descriptProject','plannedEpisode','releaseDate','promoNote'];
   const $ = (id) => document.getElementById(id);
@@ -218,11 +218,12 @@ pre.preview { white-space: pre-wrap; background: var(--s2); border: 1px solid va
     ['recorded', 'Recorded, needs edit', (g) => g.status === 'recorded'],
     ['release', 'Release scheduled', (g) => g.status === 'release_scheduled'],
     ['booked', 'Scheduled to record', (g) => g.status === 'booked'],
+    ['resched', 'Needs reschedule', (g) => g.status === 'reschedule'],
     ['follow', 'Follow-up candidates', (g) => g.status === 'follow_up'],
     ['due', 'Next action due', (g) => g.nextActionDate && g.nextActionDate <= today()],
     ['noemail', 'Missing email', (g) => !g.email && g.status !== 'do_not_contact'],
   ];
-  const PIPE = ['invited', 'booked', 'recorded', 'release_scheduled'];
+  const PIPE = ['reschedule', 'invited', 'booked', 'recorded', 'release_scheduled'];
   const ready = (g) => g.status === 'live' && !g.promoSentDate && g.plannedEpisode && (g.episodes || []).some((e) => e.n === g.plannedEpisode && e.youtube);
   const inPipe = (g) => PIPE.includes(g.status) || ready(g);
   const used = () => { const m = new Map(); for (const g of doc.guests) { for (const e of g.episodes || []) if (e.n) m.set(e.n, (m.get(e.n) || 0) + 1); if (g.plannedEpisode && !(g.episodes || []).some((e) => e.n === g.plannedEpisode)) m.set(g.plannedEpisode, (m.get(g.plannedEpisode) || 0) + 1); } return m; };
@@ -236,16 +237,16 @@ pre.preview { white-space: pre-wrap; background: var(--s2); border: 1px solid va
   function renderPipe() {
     $('nextep').textContent = nextFree();
     const list = doc.guests.filter((g) => inPipe(g) && !(g.status === 'booked' && !g.recordingDate));
-    const order = { live: -1, release_scheduled: 0, recorded: 1, booked: 2, invited: 3 };
+    const order = { live: -1, release_scheduled: 0, recorded: 1, booked: 2, reschedule: 3, invited: 4 };
     list.sort((a, b) => (order[a.status] - order[b.status]) || (a.releaseDate || a.recordingDate || '9').localeCompare(b.releaseDate || b.recordingDate || '9'));
     const u = used();
     $('prows').innerHTML = list.map((g) => {
       const dup = g.plannedEpisode && u.get(g.plannedEpisode) > 1;
       const fmt = g.format === 'remote' ? 'remote' : g.format === 'in_studio' ? 'in studio' : '';
-      const canNum = g.status !== 'invited';
+      const canNum = !['invited', 'reschedule'].includes(g.status);
       return `<tr data-id="${esc(g.id)}"><td><a href="#" class="open" style="color:var(--text)"><b>${esc(g.name)}</b></a><div class="muted">${esc([g.role, g.company].filter(Boolean).join(', '))}</div></td>
       <td>${g.recordingDate ? dayName(g.recordingDate) : '<span class="muted">no date</span>'}${g.recordingTime ? ` ${esc(g.recordingTime)}` : ''}<div class="muted">${fmt}</div></td>
-      <td><span class="pill p-${esc(g.status)}">${esc(stageOf(g))}</span>${g.status === 'booked' && g.recordingDate && g.recordingDate < today() ? `<div style="margin-top:4px"><button class="small" data-act="recorded">Mark recorded</button></div>` : ''}</td>
+      <td><span class="pill p-${esc(g.status)}">${esc(stageOf(g))}</span>${g.status === 'booked' && g.recordingDate && g.recordingDate < today() ? `<div style="margin-top:4px"><button class="small" data-act="recorded">Mark recorded</button></div>` : ''}${g.status === 'booked' ? `<div style="margin-top:4px"><button class="small" data-act="resched">Canceled: reschedule</button></div>` : ''}</td>
       <td>${canNum ? `<input type="number" min="1" data-f="plannedEpisode" value="${esc(g.plannedEpisode || '')}" placeholder="${nextFree()}" aria-label="Episode number">${dup ? '<div class="warn">number in use</div>' : ''}` : ''}</td>
       <td>${canNum ? `<input type="date" data-f="releaseDate" value="${esc(g.releaseDate || '')}" aria-label="Release date">` : ''}</td>
       <td>${ready(g) && g.email ? `<button class="small primary" data-act="outlook">Open in Outlook</button> <button class="small" data-act="sent">Sent</button>` : ''}${g.email ? '' : '<div class="warn">no email</div>'}<div class="state">${esc(g.promoState || (canNum && g.plannedEpisode && g.releaseDate ? 'Pack builds itself when the episode is public' : ''))}</div></td></tr>`;
@@ -254,6 +255,7 @@ pre.preview { white-space: pre-wrap; background: var(--s2); border: 1px solid va
       const g = doc.guests.find((x) => x.id === tr.dataset.id);
       tr.querySelector('.open').addEventListener('click', (ev) => { ev.preventDefault(); open(g); });
       const b = tr.querySelector('[data-act=recorded]'); if (b) b.addEventListener('click', () => quick(g, { status: 'recorded' }));
+      const rs = tr.querySelector('[data-act=resched]'); if (rs) rs.addEventListener('click', () => quick(g, { status: 'reschedule', notes: [g.notes, `Recording ${g.recordingDate || ''} canceled ${today()}; needs a new date.`].filter(Boolean).join('\n'), recordingDate: '', recordingTime: '', nextAction: 'Reschedule the recording', nextActionDate: today() }));
       const ol = tr.querySelector('[data-act=outlook]'); if (ol) ol.addEventListener('click', () => outlookPack(g));
       const sn = tr.querySelector('[data-act=sent]'); if (sn) sn.addEventListener('click', () => quick(g, { status: 'promo_sent', promoSentDate: today(), lastContact: today() }));
       tr.querySelectorAll('input[data-f]').forEach((el) => el.addEventListener('change', () => {
