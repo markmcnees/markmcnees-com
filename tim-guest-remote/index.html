@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Remote Guest Guide: The InNOLEvation® Mindset</title>
+<meta name="description" content="Everything a remote guest needs before recording The InNOLEvation® Mindset podcast on Zoom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --garnet:#782F40;
+    --garnet-deep:#4E1D29;
+    --gold:#CEB888;
+    --gold-soft:#F1EADA;
+    --ink:#24201F;
+    --ink-soft:#544B48;
+    --paper:#FCFBF9;
+    --line:#E3DCCD;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Source Sans 3",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:19px;line-height:1.6}
+  a{color:var(--garnet);text-underline-offset:3px}
+  a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:4px}
+  h1,h2,h3{font-family:Bitter,Georgia,serif;line-height:1.15;margin:0}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+
+  /* Hero */
+  .hero{background:var(--garnet);color:#fff;padding:56px 0 64px;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-120px;bottom:-160px;width:420px;height:420px;border-radius:50%;border:40px solid rgba(206,184,136,.22)}
+  .show{font-family:Bitter,Georgia,serif;font-weight:700;font-size:20px;color:var(--gold);margin:0 0 18px}
+  .hero h1{font-size:clamp(40px,7vw,68px);font-weight:800;max-width:14ch}
+  .hero p.lede{font-size:21px;max-width:44ch;margin:20px 0 0;color:#F6EDEF}
+  .who{display:flex;flex-wrap:wrap;gap:12px 28px;margin:28px 0 0;padding:0;list-style:none;font-size:18px;color:#F6EDEF}
+  .who strong{color:var(--gold);font-weight:700}
+
+  /* Jump nav */
+  nav.jump{position:sticky;top:0;z-index:5;background:var(--garnet-deep)}
+  nav.jump ul{list-style:none;margin:0 auto;padding:0 12px;display:flex;gap:4px;overflow-x:auto;max-width:960px}
+  nav.jump a{display:block;padding:14px 14px;color:#fff;text-decoration:none;font-weight:600;font-size:17px;white-space:nowrap}
+  nav.jump a:hover{color:var(--gold)}
+
+  section{padding:56px 0;border-bottom:1px solid var(--line)}
+  section h2{font-size:clamp(30px,4.4vw,40px);color:var(--garnet);margin-bottom:10px}
+  .intro{color:var(--ink-soft);max-width:60ch;margin:0 0 28px}
+
+  /* Send list */
+  .send{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0;border:1px solid var(--line);background:#fff}
+  .send div{padding:22px 24px;border-bottom:1px solid var(--line)}
+  .send h3{font-size:20px;margin-bottom:4px}
+  .send p{margin:0;color:var(--ink-soft)}
+  .email-btn{display:inline-block;margin-top:24px;background:var(--garnet);color:#fff;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:6px}
+  .email-btn:hover{background:var(--garnet-deep)}
+  .mailrow{margin-top:24px;display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center}
+  .mailrow p{margin:0;font-size:20px}
+  button.email-btn{border:0;cursor:pointer;font:inherit;font-weight:700;margin-top:0}
+  button.copy.small{border:1px solid var(--garnet);background:#fff;color:var(--garnet);font:inherit;font-weight:600;font-size:16px;padding:6px 12px;border-radius:6px;cursor:pointer}
+  button.copy.small:hover{background:var(--gold-soft)}
+  .wear{margin-top:28px;display:flex;gap:16px;align-items:flex-start;background:var(--gold-soft);padding:20px 24px;border-left:6px solid var(--gold)}
+  .wear strong{font-family:Bitter,Georgia,serif;font-size:22px;display:block}
+
+  /* Guest form */
+  form.guest{background:#fff;border:1px solid var(--line);padding:28px 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
+  @media (max-width:760px){form.guest{grid-template-columns:1fr}}
+  form.guest .full{grid-column:1/-1}
+  form.guest label{display:block;font-weight:700;margin-bottom:6px}
+  form.guest label span{font-weight:400;color:var(--ink-soft);font-size:16px}
+  form.guest input,form.guest textarea{width:100%;font:inherit;font-size:17px;padding:12px 14px;border:1px solid #CFC6B4;border-radius:6px;background:var(--paper);color:var(--ink)}
+  form.guest textarea{min-height:110px;resize:vertical}
+  form.guest input:focus,form.guest textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
+  form.guest fieldset{border:0;margin:0;padding:0}
+  form.guest legend{font-family:Bitter,Georgia,serif;font-weight:700;font-size:22px;color:var(--garnet);padding:0;margin:8px 0 2px}
+  form.guest .hp{position:absolute;left:-5000px}
+  form.guest button{justify-self:start;border:0;cursor:pointer;font:inherit;font-weight:700;font-size:19px;background:var(--garnet);color:#fff;padding:14px 28px;border-radius:6px}
+  form.guest button:hover{background:var(--garnet-deep)}
+  .thanks{display:none;color:var(--ink);font-weight:600;background:var(--gold-soft);border-left:6px solid var(--gold);padding:20px 24px;margin-bottom:24px;font-size:20px}
+  .thanks.show{display:block}
+
+  /* Directions */
+  .dir{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+  @media (max-width:760px){.dir{grid-template-columns:1fr}}
+  ol.steps{list-style:none;counter-reset:s;margin:0;padding:0}
+  ol.steps li{counter-increment:s;position:relative;padding:0 0 22px 60px}
+  ol.steps li::before{content:counter(s);position:absolute;left:0;top:-2px;width:40px;height:40px;border-radius:50%;background:var(--garnet);color:#fff;font-family:Bitter,Georgia,serif;font-weight:700;display:flex;align-items:center;justify-content:center}
+  ol.steps li:not(:last-child)::after{content:"";position:absolute;left:19px;top:42px;bottom:4px;width:2px;background:var(--line)}
+  .where{background:#fff;border:1px solid var(--line);padding:24px}
+  .room{font-family:Bitter,Georgia,serif;font-weight:800;font-size:56px;color:var(--garnet);line-height:1}
+  .where p{margin:8px 0 0}
+  .call{display:block;margin-top:20px;padding:16px 20px;background:var(--garnet);color:#fff;text-decoration:none;font-weight:700;border-radius:6px;text-align:center;font-size:20px}
+  .call:hover{background:var(--garnet-deep)}
+
+  /* Parking */
+  .park{display:grid;grid-template-columns:2fr 1fr;gap:32px;align-items:start}
+  @media (max-width:760px){.park{grid-template-columns:1fr}}
+  .contact{background:#fff;border:1px solid var(--line);padding:22px 24px}
+  .contact h3{font-size:22px}
+  .contact p{margin:6px 0 0}
+
+  /* Conversation arc */
+  .arc{display:flex;gap:0;margin:8px 0 0;padding:0;list-style:none;counter-reset:a}
+  .arc li{flex:1;counter-increment:a;padding:16px 14px 0 0;border-top:6px solid var(--gold);position:relative}
+  .arc li::before{content:counter(a);display:block;font-family:Bitter,Georgia,serif;font-weight:700;color:var(--garnet);font-size:22px;margin-bottom:4px}
+  .arc h3{font-size:19px;margin-bottom:4px}
+  .arc p{margin:0;color:var(--ink-soft);font-size:17px}
+  @media (max-width:760px){
+    .arc{flex-direction:column}
+    .arc li{border-top:none;border-left:6px solid var(--gold);padding:4px 0 18px 18px}
+  }
+  .final{margin-top:44px;background:var(--garnet);color:#fff;padding:40px 36px}
+  .final p.k{margin:0 0 10px;color:var(--gold);font-weight:700}
+  .final blockquote{margin:0;font-family:Bitter,Georgia,serif;font-weight:700;font-size:clamp(26px,3.6vw,36px);line-height:1.3}
+  .final p.tip{margin:18px 0 0;color:#F6EDEF}
+
+  .listen{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;background:var(--gold-soft);padding:28px}
+  .listen p{margin:0;max-width:52ch}
+  footer{padding:36px 0 56px;color:var(--ink-soft);font-size:16px}
+  /* Remote setup tips */
+  .tips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+  @media (max-width:760px){.tips{grid-template-columns:1fr}}
+  .av{background:#fff;border:1px solid var(--line);border-top:6px solid var(--garnet);padding:22px 24px}
+  .av h3{font-size:24px;color:var(--garnet);margin-bottom:8px}
+  .av ul{margin:0;padding-left:20px}
+  .av li{margin:0 0 10px}
+  #day ol.steps{max-width:720px}
+  @media print{
+    nav.jump,.email-btn,.call,button.copy{display:none}
+    .hero,.final{background:#fff;color:var(--ink);border:2px solid var(--garnet)}
+    .hero p.lede,.who,.final p.tip{color:var(--ink)}
+    section{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="show">The InNOLEvation® Mindset</p>
+    <h1>You’re coming on the show from wherever you are. Here’s how to look and sound your best.</h1>
+    <p class="lede">It’s a conversation over a cup of coffee, just on Zoom. This page has a short form to tell me about you, a simple setup checklist for great audio and video, and how the conversation goes.</p>
+    <ul class="who">
+      <li><strong>Host</strong> Dr. Mark McNees</li>
+      <li><strong>Where</strong> Zoom (link in your calendar invite)</li>
+      <li><strong>Plan on</strong> about 90 minutes</li>
+      <li><strong>Questions?</strong> <a href="tel:+18509737687" style="color:#fff">850.973.7687</a></li>
+    </ul>
+  </div>
+</header>
+
+<nav class="jump" aria-label="Sections">
+  <ul>
+    <li><a href="#send">Your details</a></li>
+    <li><a href="#setup">Your setup</a></li>
+    <li><a href="#day">On the day</a></li>
+    <li><a href="#conversation">The conversation</a></li>
+    <li><a href="#watch">Watch first</a></li>
+  </ul>
+</nav>
+
+<main>
+<section id="send">
+  <div class="wrap">
+    <h2>Tell me about you</h2>
+    <p class="intro">Fill this out and hit Send. It comes straight to me and helps me introduce you well and promote you, your work, and Florida State University. Only your name, email and FSU connection are required.</p>
+    <div class="thanks" id="thanks" role="status">Thank you. Your details are on their way to Mark.</div>
+    <form class="guest" action="https://formsubmit.co/51d383330af5ff0a8123b98f2a373543" method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="_subject" value="TIM guest details (remote)">
+      <input type="hidden" name="_template" value="table">
+      <input type="hidden" name="_cc" value="mmcnees@fsu.edu">
+      <input type="hidden" name="_captcha" value="false">
+      <input type="hidden" name="_next" value="https://markmcnees.com/tim-guest-remote/?sent=1#send">
+      <input type="hidden" name="Recording type" value="Remote (Zoom)">
+      <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+      <fieldset class="full"><legend>You</legend></fieldset>
+      <div><label for="f-name">Your name</label><input id="f-name" name="Name" required autocomplete="name"></div>
+      <div><label for="f-say">How to say your name <span>(if it's often mispronounced)</span></label><input id="f-say" name="Name pronunciation"></div>
+      <div><label for="f-email">Email</label><input id="f-email" type="email" name="email" required autocomplete="email"></div>
+      <div><label for="f-phone">Cell <span>(in case the connection drops)</span></label><input id="f-phone" type="tel" name="Cell" autocomplete="tel"></div>
+      <div><label for="f-date">Recording date <span>(if you know it)</span></label><input id="f-date" name="Recording date"></div>
+      <div><label for="f-where">Where you’ll be <span>(city and time zone)</span></label><input id="f-where" name="Location and time zone"></div>
+      <div class="full"><label for="f-others">Anyone joining you? <span>(names and titles, and whether they’ll be with you, on their own Zoom, or in the studio with Mark)</span></label><input id="f-others" name="Co-guests"></div>
+
+      <fieldset class="full"><legend>Your work and FSU</legend></fieldset>
+      <div><label for="f-title">Title and organization</label><input id="f-title" name="Title and organization"></div>
+      <div><label for="f-fsu">Your FSU connection</label><input id="f-fsu" name="FSU connection" required placeholder="Class of 2012, Finance; or your role at FSU"></div>
+      <div class="full"><label for="f-desc">What you do, in a few sentences</label><textarea id="f-desc" name="Short description"></textarea></div>
+      <div class="full"><label for="f-proud">What would you most like to talk about? <span>(a project, a milestone, a story)</span></label><textarea id="f-proud" name="Topics to cover"></textarea></div>
+      <div class="full"><label for="f-turn">A turning point in your life or career <span>(I may use it for the last question)</span></label><textarea id="f-turn" name="Turning point"></textarea></div>
+      <div class="full"><label for="f-skip">Anything you'd rather not discuss? <span>(optional)</span></label><input id="f-skip" name="Off limits"></div>
+
+      <fieldset class="full"><legend>Your setup</legend></fieldset>
+      <div><label for="f-mic">Microphone or headset <span>(e.g. USB mic, wired earbuds, laptop mic)</span></label><input id="f-mic" name="Microphone"></div>
+      <div><label for="f-cam">Camera <span>(e.g. laptop camera, webcam)</span></label><input id="f-cam" name="Camera"></div>
+      <div class="full"><label for="f-net">Internet <span>(wired, or Wi-Fi near the router?)</span></label><input id="f-net" name="Internet connection"></div>
+
+      <fieldset class="full"><legend>Links for tagging and sharing</legend></fieldset>
+      <div><label for="f-web">Website</label><input id="f-web" name="Website" placeholder="https://"></div>
+      <div><label for="f-li">LinkedIn</label><input id="f-li" name="LinkedIn" placeholder="Profile link"></div>
+      <div><label for="f-ig">Instagram</label><input id="f-ig" name="Instagram" placeholder="@handle"></div>
+      <div><label for="f-x">X</label><input id="f-x" name="X" placeholder="@handle"></div>
+      <div class="full"><label for="f-other">Other links <span>(company pages, Facebook, YouTube)</span></label><input id="f-other" name="Other links"></div>
+      <div class="full"><label for="f-head">Headshot <span>(plain background, please)</span></label><input id="f-head" type="file" name="Headshot (remote guests)" accept="image/*"></div>
+
+      <div class="full"><button type="submit">Send to Mark</button></div>
+    </form>
+    <div class="mailrow"><p>Prefer email? Send your details to <a href="mailto:mmcnees@fsu.edu">mmcnees@fsu.edu</a></p><button type="button" class="copy small" data-copy="mmcnees@fsu.edu">Copy email address</button></div>
+  </div>
+</section>
+
+<section id="setup">
+  <div class="wrap">
+    <h2>Set up for great audio and video</h2>
+    <p class="intro">No special gear needed. A few small choices make a big difference, and sound matters most: people will forgive a soft picture, but not echo or crackle. Ten minutes the day before is plenty.</p>
+    <div class="tips">
+      <div class="av">
+        <h3>Sound</h3>
+        <ul>
+          <li><strong>Use a microphone close to your mouth.</strong> A USB microphone is best. Wired earbuds with a mic are next best. Your laptop’s built-in mic is the last resort.</li>
+          <li><strong>Wear headphones or earbuds.</strong> This stops my voice from coming out of your speakers and echoing into your mic.</li>
+          <li><strong>Pick a small, soft room.</strong> Rugs, curtains, a couch and bookshelves soak up echo. Avoid kitchens, empty rooms and big conference rooms.</li>
+          <li><strong>Quiet the room.</strong> Close windows and doors, turn off fans if you can, and silence your phone, watch and computer notifications.</li>
+        </ul>
+      </div>
+      <div class="av">
+        <h3>Camera</h3>
+        <ul>
+          <li><strong>Raise the camera to eye level.</strong> Stack your laptop on a few books so you look straight ahead, not down.</li>
+          <li><strong>Frame head and shoulders,</strong> with a little space above your head. Sit about an arm’s length from the screen.</li>
+          <li><strong>Use a computer, not a phone,</strong> if you can. If a phone is all you have, turn it sideways and set it on something steady.</li>
+          <li><strong>Turn off virtual backgrounds and blur.</strong> They clip hair and hands. A real, tidy background looks better.</li>
+        </ul>
+      </div>
+      <div class="av">
+        <h3>Light</h3>
+        <ul>
+          <li><strong>Face your light.</strong> Sit facing a window or put a lamp behind your screen, so your face is evenly lit.</li>
+          <li><strong>No bright window behind you.</strong> It turns you into a silhouette.</li>
+          <li><strong>Wear solid colors.</strong> Avoid thin stripes and small, busy patterns, which shimmer on camera.</li>
+        </ul>
+      </div>
+      <div class="av">
+        <h3>Connection</h3>
+        <ul>
+          <li><strong>Plug in to the internet with a cable</strong> if you can. On Wi-Fi, sit close to the router.</li>
+          <li><strong>Close other apps and browser tabs,</strong> and ask others at home or in the office to pause big downloads and streaming during the recording.</li>
+          <li><strong>Plug in your laptop</strong> so it doesn’t slow down on battery.</li>
+          <li><strong>Use the Zoom desktop app,</strong> updated to the latest version, rather than Zoom in a web browser.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="wear">
+      <div><strong>Test it in two minutes.</strong>Join a free Zoom test meeting at <a href="https://zoom.us/test">zoom.us/test</a> to check your camera, microphone and speakers before the day.</div>
+    </div>
+  </div>
+</section>
+
+<section id="day">
+  <div class="wrap">
+    <h2>On the day</h2>
+    <ol class="steps">
+      <li><strong>Restart your computer</strong> an hour or so before we start, then open only Zoom.</li>
+      <li><strong>Join 10 minutes early</strong> using the Zoom link in your calendar invite. We’ll do a quick sound and camera check before we record.</li>
+      <li><strong>Turn on Do Not Disturb</strong> on your computer and phone, and keep your phone nearby on silent in case the connection drops.</li>
+      <li><strong>Have water within reach.</strong> Then relax: it’s a conversation, and we can always pause and redo a moment.</li>
+    </ol>
+    <a class="call" href="tel:+18509737687" style="max-width:420px">Trouble connecting? Call Mark: 850.973.7687</a>
+  </div>
+</section>
+
+<section id="conversation">
+  <div class="wrap">
+    <h2>How the conversation goes</h2>
+    <p class="intro">No script and no prep homework. The InNOLEvation® Mindset tells the stories of the people of FSU and the interesting work they do in business, innovation and entrepreneurship, from founders and students to coaches, trustees, administrators and professors. I want to get to know you and hear your story. Here’s the order we usually follow.</p>
+    <ol class="arc">
+      <li><h3>Intro and ice breaker</h3><p>I open the show, introduce you, and ask an easy question to get us talking.</p></li>
+      <li><h3>What you do</h3><p>A quick overview, in your own words.</p></li>
+      <li><h3>Who you are</h3><p>Where you’re from, who influenced you, and what gets you out of bed in the morning.</p></li>
+      <li><h3>Your work</h3><p>A deeper look at what you do and the story behind it.</p></li>
+      <li><h3>FSU</h3><p>Your time at FSU or your work here now, and how FSU prepared you.</p></li>
+    </ol>
+    <div class="final">
+      <p class="k">Every guest gets the same last question</p>
+      <blockquote>“If you could go back to a pivotal moment in your life and tell yourself one thing, what would you tell yourself?”</blockquote>
+      <p class="tip">I’ll pick the moment, maybe your first day at FSU or the day you started something new. It’s the one question worth thinking about ahead of time.</p>
+    </div>
+  </div>
+</section>
+
+<section id="watch" style="border-bottom:none">
+  <div class="wrap">
+    <h2>Watch an episode first</h2>
+    <div class="listen">
+      <p>Watching one or two episodes is the best way to see how relaxed the conversation is.</p>
+      <a class="email-btn" style="margin-top:0" href="https://www.youtube.com/playlist?list=PL9I2CKAWr6oYj7TBVGhppONquTbUKqKIV">Watch episodes on YouTube</a>
+    </div>
+  </div>
+</section>
+</main>
+
+
+<footer>
+  <div class="wrap">
+    <p>The InNOLEvation® Mindset is hosted by Dr. Mark McNees, Jim Moran College of Entrepreneurship, Florida State University. Questions before your recording: <a href="tel:+18509737687">850.973.7687</a> or <a href="mailto:mmcnees@fsu.edu">mmcnees@fsu.edu</a>.</p>
+  </div>
+</footer>
+<script>
+if(/[?&]sent=1/.test(location.search)){var t=document.getElementById("thanks");if(t)t.classList.add("show");}
+document.querySelectorAll('button.copy').forEach(function(b){
+  var label=b.textContent;
+  b.addEventListener('click',function(){
+    var v=b.getAttribute('data-copy');
+    function done(){b.textContent='Copied: '+v;setTimeout(function(){b.textContent=label},2500)}
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(v).then(done,fallback)}else{fallback()}
+    function fallback(){var i=document.createElement('textarea');i.value=v;document.body.appendChild(i);i.select();try{document.execCommand('copy');done()}catch(e){b.textContent=v}document.body.removeChild(i)}
+  });
+});
+</script>
+</body>
+</html>
