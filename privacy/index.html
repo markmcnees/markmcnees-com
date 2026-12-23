@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy, Dr. Mark McNees</title>
+<meta name="description" content="What markmcnees.com counts about visits, what it does not, and how to turn it off.">
+<link rel="canonical" href="https://markmcnees.com/privacy/">
+<link rel="stylesheet" href="/css/nav.css">
+<style>
+  :root{--ink:#1a1a17;--line:#e2ddd2;--accent:#8a6614;--muted:#6a6458;--font-display:"Cormorant Garamond",Georgia,serif;--font-body:"DM Sans",-apple-system,sans-serif;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:var(--font-body);color:var(--ink);background:#fff;line-height:1.65;}
+  main{max-width:720px;margin:0 auto;padding:56px 28px 64px;}
+  main a,footer a{color:var(--accent);}
+  h1{font-family:var(--font-display);font-size:clamp(34px,4.6vw,48px);line-height:1.1;margin-bottom:20px;}
+  h2{font-family:var(--font-display);font-size:26px;margin:32px 0 8px;}
+  main p+p{margin-top:12px;}
+  .date{color:var(--muted);font-size:14px;margin-top:32px;}
+  footer{padding:28px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);}
+</style>
+<script src="/js/visits.js" defer></script>
+</head>
+<body>
+
+<!-- SITE NAV -->
+<header class="site-nav">
+  <div class="site-nav-inner">
+    <a href="/" class="site-nav-name">Dr. Mark McNees</a>
+    <button class="site-nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="siteNavMenu">
+      <span class="site-nav-burger"></span>
+    </button>
+    <nav class="site-nav-menu" id="siteNavMenu" aria-label="Primary">
+      <a href="/community/">For officials</a>
+      <a href="/published-work/">Published Work</a>
+      <a href="/speaker/">Speaking</a>
+      <a href="/bio/">About</a>
+      <a href="/press/" class="site-nav-cta">Press</a>
+    </nav>
+  </div>
+</header>
+<div class="site-nav-spacer" aria-hidden="true"></div>
+
+<main>
+  <h1>Privacy</h1>
+  <p>This site uses Google Analytics to count visits. I want to know which pages people find useful and how they got here. That is all it is for.</p>
+
+  <h2>What it records</h2>
+  <p>The pages opened, the site or link that led here, the type of device and browser, an approximate location such as a city, and actions such as scrolling, following a link or opening a file. It does not tell me your name or email address.</p>
+  <p>Google Analytics sets cookies that let it recognize a returning browser. Advertising cookies and ad personalization are turned off. If you visit from the European Economic Area, the United Kingdom or Switzerland, the analytics cookies are off too.</p>
+  <p>Visit-level data is deleted after 14 months. Summary totals are kept longer. Google processes the data for this site and explains how at <a href="https://policies.google.com/technologies/partner-sites">policies.google.com/technologies/partner-sites</a>.</p>
+
+  <h2>How to turn it off</h2>
+  <p><a href="/privacy/?visits=off">Stop counting my visits in this browser</a>. If you change your mind, <a href="/privacy/?visits=on">turn it back on</a>. Google also offers a <a href="https://tools.google.com/dlpage/gaoptout">browser add-on</a> that works on every site.</p>
+  <p id="visits-status" role="status"></p>
+
+  <p>Questions: <a href="mailto:mmcnees@fsu.edu">mmcnees@fsu.edu</a>.</p>
+  <p class="date">In effect December 23, 2026.</p>
+</main>
+
+<footer>Dr. Mark McNees &nbsp;&middot;&nbsp; <a href="/">markmcnees.com</a></footer>
+
+<script>
+(function () {
+  var m = /[?&]visits=(on|off)(?:&|$)/.exec(location.search);
+  if (m) document.getElementById('visits-status').textContent = m[1] === 'off'
+    ? 'Done. Visits from this browser are no longer counted.'
+    : 'Done. Visits from this browser are counted again.';
+})();
+</script>
+<script>
+(function () {
+  var toggle = document.querySelector('.site-nav-toggle');
+  var menu = document.getElementById('siteNavMenu');
+  if (!toggle || !menu) return;
+  function setOpen(open) {
+    menu.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      var first = menu.querySelector('a');
+      if (first) first.focus();
+    } else {
+      toggle.focus();
+    }
+  }
+  toggle.addEventListener('click', function () {
+    setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+      setOpen(false);
+    }
+  });
+  menu.addEventListener('click', function (e) {
+    if (e.target.tagName === 'A') setOpen(false);
+  });
+})();
+</script>
+
+</body>
+</html>
