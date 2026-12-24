@@ -77,6 +77,7 @@
   form.guest .hp{position:absolute;left:-5000px}
   form.guest button{justify-self:start;border:0;cursor:pointer;font:inherit;font-weight:700;font-size:19px;background:var(--garnet);color:#fff;padding:14px 28px;border-radius:6px}
   form.guest button:hover{background:var(--garnet-deep)}
+  form.guest [hidden]{display:none}
   .thanks{display:none;color:var(--ink);font-weight:600;background:var(--gold-soft);border-left:6px solid var(--gold);padding:20px 24px;margin-bottom:24px;font-size:20px}
   .thanks.show{display:block}
 
@@ -181,6 +182,13 @@
       <div class="full"><label for="f-turn">A turning point in your life or career <span>(I may use it for the last question)</span></label><textarea id="f-turn" name="Turning point"></textarea></div>
       <div class="full"><label for="f-skip">Anything you'd rather not discuss? <span>(optional)</span></label><input id="f-skip" name="Off limits"></div>
 
+      <fieldset class="full" id="know"><legend>Getting to know you</legend><p style="margin:6px 0 0;color:var(--ink-soft)">Easy ones, so we have more than work to talk about. Answer any you like.</p></fieldset>
+      <div><label for="f-home">Where did you grow up, and where else have you lived?</label><input id="f-home" name="Hometown and places lived"></div>
+      <div><label for="f-first">What was your first job?</label><input id="f-first" name="First job"></div>
+      <div class="full"><label for="f-fun">What do you love to do when you’re not working? <span>(hobbies, sports, music, travel, family traditions)</span></label><textarea id="f-fun" name="Hobbies and interests"></textarea></div>
+      <div class="full"><label for="f-sur">What’s something people are surprised to learn about you?</label><input id="f-sur" name="Surprising fact"></div>
+      <div class="full"><label for="f-mem">A favorite FSU memory, place or person <span>(optional)</span></label><input id="f-mem" name="FSU memory"></div>
+
       <fieldset class="full"><legend>Links for tagging and sharing</legend></fieldset>
       <div><label for="f-web">Website</label><input id="f-web" name="Website" placeholder="https://"></div>
       <div><label for="f-li">LinkedIn</label><input id="f-li" name="LinkedIn" placeholder="Profile link"></div>
@@ -282,6 +290,24 @@ document.querySelectorAll('button.copy').forEach(function(b){
     function fallback(){var i=document.createElement('textarea');i.value=v;document.body.appendChild(i);i.select();try{document.execCommand('copy');done()}catch(e){b.textContent=v}document.body.removeChild(i)}
   });
 });
+// Copy each submission to Mark's private guest sheet, and skip questions the guest already answered.
+(function(){
+  var f=document.querySelector("form.guest"),k=null;
+  try{k=JSON.parse(localStorage.getItem("tim_known")||"null")}catch(e){}
+  if(/[?&]a=1/.test(location.search))k=k||{};
+  if(k){
+    if(k.n)document.getElementById("f-name").value=k.n;
+    if(k.e)document.getElementById("f-email").value=k.e;
+    ["f-title","f-fsu","f-desc","f-web"].forEach(function(i){var x=document.getElementById(i);x.required=false;x.closest("div").hidden=true});
+    document.querySelector("#send .intro").textContent="Thank you for applying. We already have the basics, so this is just what’s left. It helps me introduce you well and find the best parts of your story.";
+  }
+  f.addEventListener("submit",function(){
+    if(f._honey.value)return;
+    var d={};new FormData(f).forEach(function(v,n){if(typeof v==="string"&&v.trim()&&n[0]!=="_")d[n]=v.trim()});
+    var b=new URLSearchParams({"entry.512907018":"guest details","entry.1481884163":d.Name||"","entry.1057292571":JSON.stringify(d)});
+    try{fetch("https://docs.google.com/forms/d/e/1FAIpQLSdghY4G9k7oCvS_Z46MJ4JUTzcaSPEhFOZcFG1jct_xZX7tyA/formResponse",{method:"POST",mode:"no-cors",keepalive:true,body:b}).catch(function(){})}catch(e){}
+  });
+})();
 </script>
 </body>
 </html>
