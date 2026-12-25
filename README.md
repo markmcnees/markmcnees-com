@@ -8,8 +8,8 @@ the speaker page. When the tracker adds a state, every one of those has to move
 together. This grep is the check. Run it from the repo root.
 
 ```
-NUM='(^|[^0-9.])1[34]([^0-9.]|$)'
-grep -rniE "(thirteen|fourteen|$NUM).{0,25}states?|states?.{0,25}(thirteen|fourteen|$NUM)" \
+NUM='(^|[^0-9.])1[56]([^0-9.]|$)'
+grep -rniE "(fifteen|sixteen|$NUM).{0,25}states?|states?.{0,25}(fifteen|sixteen|$NUM)" \
   --include=*.html . | grep -v 'count-guard-ok'
 ```
 
@@ -17,8 +17,8 @@ Five things to know about it.
 
 **The pattern is count-specific and must be updated when the count changes.**
 It names the current number and the one before it on purpose, so a stale value
-still surfaces. When the tracker goes to fifteen, the word alternation becomes
-`(fourteen|fifteen)` and `NUM` becomes `(^|[^0-9.])1[45]([^0-9.]|$)`, and this
+still surfaces. When the tracker goes to seventeen, the word alternation becomes
+`(sixteen|seventeen)` and `NUM` becomes `(^|[^0-9.])1[67]([^0-9.]|$)`, and this
 section gets updated in the same commit.
 A pattern that matched any number would return the whole site and get ignored.
 
